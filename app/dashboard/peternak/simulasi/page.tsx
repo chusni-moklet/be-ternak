@@ -21,6 +21,7 @@ import {
   DEFAULT_FARMER_PROFILE,
 } from '@/lib/subscription-store';
 import UnverifiedAccountNotice from '@/components/ui/UnverifiedAccountNotice';
+import AviroStatCard from '@/components/ui/AviroStatCard';
 import {
   Calculator,
   TrendingUp,
@@ -833,125 +834,79 @@ export default function LayerSimulationPage() {
           )}
 
           {/* ================================================================= */}
-          {/* 4 KARTU KPI UTAMA (SEJAJAR DI ATAS)                               */}
+          {/* 4 KARTU KPI UTAMA (AVIRO BENTO STAT CARDS DENGAN WAVE & SONAR)    */}
           {/* ================================================================= */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             
             {/* KPI 1: HPP Telur / Kg */}
-            <div className="p-4 rounded-2xl bg-[#0F1D17] border border-[#1E352B] shadow-lg flex flex-col justify-between relative overflow-hidden group">
-              <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 rounded-bl-full pointer-events-none group-hover:bg-emerald-500/10 transition-colors" />
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                    HPP Telur / Kg
-                  </span>
-                  <div className="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-                    <Scale className="w-4 h-4" />
-                  </div>
-                </div>
-                <div className="text-2xl font-black text-white">
-                  Rp {Math.round(calc.hppPerKg).toLocaleString('id-ID')}
-                  <span className="text-xs font-normal text-slate-400 ml-1">/kg</span>
-                </div>
-              </div>
-              <div className="mt-3 pt-2.5 border-t border-[#1E352B] flex items-center justify-between text-xs">
-                <span className="text-slate-400 text-[11px]">
-                  Harga Jual: Rp {hargaJualTelurKg.toLocaleString('id-ID')}
-                </span>
-                <span
-                  className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold ${
-                    calc.marginPerKg > 0
-                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                      : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                  }`}
-                >
-                  {calc.marginPerKg > 0
-                    ? `Margin +Rp ${Math.round(calc.marginPerKg).toLocaleString('id-ID')}`
-                    : 'Waspada / Rugi'}
-                </span>
-              </div>
-            </div>
+            <AviroStatCard
+              title="HPP Telur / Kg"
+              value={calc.hppPerKg}
+              prefix="Rp "
+              suffix="/kg"
+              decimals={0}
+              subtext={`Harga Jual: Rp ${hargaJualTelurKg.toLocaleString('id-ID')}`}
+              badge={
+                calc.marginPerKg > 0
+                  ? `Margin +Rp ${Math.round(calc.marginPerKg).toLocaleString('id-ID')}`
+                  : 'Waspada / Rugi'
+              }
+              badgeTrend={calc.marginPerKg > 0 ? 'up' : 'down'}
+              icon={Scale}
+              theme="emerald"
+              showSonar={calc.marginPerKg > 0}
+              showWave={true}
+            />
 
-            {/* KPI 2: Estimasi Laba Bersih / Bulan */}
-            <div className="p-4 rounded-2xl bg-[#0F1D17] border border-[#1E352B] shadow-lg flex flex-col justify-between relative overflow-hidden group">
-              <div className="absolute top-0 right-0 w-24 h-24 bg-teal-500/5 rounded-bl-full pointer-events-none group-hover:bg-teal-500/10 transition-colors" />
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                    Estimasi Laba Bersih
-                  </span>
-                  <div className="w-7 h-7 rounded-lg bg-teal-500/15 border border-teal-500/30 flex items-center justify-center text-teal-400">
-                    <DollarSign className="w-4 h-4" />
-                  </div>
-                </div>
-                <div className="text-2xl font-black text-white">
-                  Rp {Math.round(calc.labaBersihBulan).toLocaleString('id-ID')}
-                  <span className="text-xs font-normal text-slate-400 ml-1">/bulan</span>
-                </div>
-              </div>
-              <div className="mt-3 pt-2.5 border-t border-[#1E352B] flex items-center justify-between text-xs">
-                <span className="text-[11px] text-emerald-400 font-semibold truncate">
-                  {isUsingAiFeed
-                    ? `+Rp ${Math.round(calc.penghematanPakanBulan).toLocaleString('id-ID')} vs Pabrik`
-                    : 'Mode Pakan Komersial'}
-                </span>
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">
-                  {((calc.labaBersihBulan / (calc.pendapatanTelurBulan || 1)) * 100).toFixed(1)}% Margin
-                </span>
-              </div>
-            </div>
+            {/* KPI 2: Estimasi Laba Bersih */}
+            <AviroStatCard
+              title="Estimasi Laba Bersih"
+              value={calc.labaBersihBulan}
+              prefix="Rp "
+              suffix="/bln"
+              decimals={0}
+              subtext={
+                isUsingAiFeed
+                  ? `+Rp ${Math.round(calc.penghematanPakanBulan).toLocaleString('id-ID')} vs Pabrik`
+                  : 'Mode Pakan Komersial'
+              }
+              badge={`${((calc.labaBersihBulan / (calc.pendapatanTelurBulan || 1)) * 100).toFixed(1)}% Margin`}
+              badgeTrend={calc.labaBersihBulan > 0 ? 'up' : 'down'}
+              icon={DollarSign}
+              theme="teal"
+              showSonar={false}
+              showWave={true}
+            />
 
-            {/* KPI 3: FCR & Produksi Harian */}
-            <div className="p-4 rounded-2xl bg-[#0F1D17] border border-[#1E352B] shadow-lg flex flex-col justify-between relative overflow-hidden group">
-              <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/5 rounded-bl-full pointer-events-none group-hover:bg-amber-500/10 transition-colors" />
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                    FCR & Produksi Telur
-                  </span>
-                  <div className="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
-                    <Egg className="w-4 h-4" />
-                  </div>
-                </div>
-                <div className="text-2xl font-black text-white">
-                  {calc.fcr.toFixed(2)}
-                  <span className="text-xs font-normal text-slate-400 ml-2">
-                    ({calc.telurHarianKg.toFixed(1)} kg / hari)
-                  </span>
-                </div>
-              </div>
-              <div className="mt-3 pt-2.5 border-t border-[#1E352B] flex items-center justify-between text-xs text-slate-400 text-[11px]">
-                <span>Konsumsi: {calc.pakanHarianKg.toFixed(1)} kg pakan/hari</span>
-                <span className="text-amber-400 font-semibold">{calc.butirTelurHarian.toLocaleString('id-ID')} butir</span>
-              </div>
-            </div>
+            {/* KPI 3: FCR & Produksi Telur */}
+            <AviroStatCard
+              title="FCR & Produksi Telur"
+              value={calc.fcr}
+              decimals={2}
+              suffix={` (${calc.telurHarianKg.toFixed(1)} kg/hari)`}
+              subtext={`Konsumsi: ${calc.pakanHarianKg.toFixed(1)} kg/hari`}
+              badge={`${calc.butirTelurHarian.toLocaleString('id-ID')} butir`}
+              badgeTrend="neutral"
+              icon={Egg}
+              theme="amber"
+              showSonar={false}
+              showWave={true}
+            />
 
-            {/* KPI 4: R/C Ratio & Payback Period */}
-            <div className="p-4 rounded-2xl bg-[#0F1D17] border border-[#1E352B] shadow-lg flex flex-col justify-between relative overflow-hidden group">
-              <div className="absolute top-0 right-0 w-24 h-24 bg-cyan-500/5 rounded-bl-full pointer-events-none group-hover:bg-cyan-500/10 transition-colors" />
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                    R/C Ratio & Balik Modal
-                  </span>
-                  <div className="w-7 h-7 rounded-lg bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
-                    <TrendingUp className="w-4 h-4" />
-                  </div>
-                </div>
-                <div className="text-2xl font-black text-white">
-                  {calc.rcRatio.toFixed(2)}
-                  <span className="text-xs font-normal text-slate-400 ml-2">
-                    (BEP: {calc.paybackPeriodBulan < 100 ? `${calc.paybackPeriodBulan.toFixed(1)} Bln` : '> 2 Thn'})
-                  </span>
-                </div>
-              </div>
-              <div className="mt-3 pt-2.5 border-t border-[#1E352B] flex items-center justify-between text-xs text-slate-400 text-[11px]">
-                <span className={calc.rcRatio >= 1.15 ? 'text-emerald-400 font-bold' : 'text-amber-400'}>
-                  {calc.rcRatio >= 1.15 ? 'Usaha Sangat Layak' : 'Margin Tipis'}
-                </span>
-                <span>Siklus: {lamaSiklusBulan} Bulan</span>
-              </div>
-            </div>
+            {/* KPI 4: R/C Ratio & Balik Modal */}
+            <AviroStatCard
+              title="R/C Ratio & Balik Modal"
+              value={calc.rcRatio}
+              decimals={2}
+              suffix={` (BEP: ${calc.paybackPeriodBulan < 100 ? `${calc.paybackPeriodBulan.toFixed(1)} Bln` : '> 2 Thn'})`}
+              subtext={`Siklus: ${lamaSiklusBulan} Bulan`}
+              badge={calc.rcRatio >= 1.15 ? 'Usaha Sangat Layak' : 'Margin Tipis'}
+              badgeTrend={calc.rcRatio >= 1.15 ? 'up' : 'down'}
+              icon={TrendingUp}
+              theme="dark"
+              showSonar={calc.rcRatio >= 1.15}
+              showWave={true}
+            />
 
           </div>
 
@@ -1402,11 +1357,21 @@ export default function LayerSimulationPage() {
             {/* =============================================================== */}
             <div className="lg:col-span-7 space-y-6">
 
-              {/* Banner Komparasi be-ternak AI vs Konsentrat Pabrik */}
-              <div className="p-5 rounded-2xl bg-gradient-to-r from-emerald-950/80 via-[#0F1D17] to-teal-950/80 border border-emerald-500/40 shadow-xl relative overflow-hidden">
-                <div className="flex items-start justify-between gap-4">
+              {/* Banner Komparasi be-ternak AI vs Konsentrat Pabrik (Enhanced with Aviro Dotted Matrix & Sonar) */}
+              <div className="p-5 rounded-2xl bg-gradient-to-r from-emerald-950/80 via-[#0F1D17] to-teal-950/80 border border-emerald-500/40 shadow-xl relative overflow-hidden group">
+                {/* Aviro dotted matrix background */}
+                <div className="absolute inset-0 aviro-dotted-pattern-fine opacity-25 pointer-events-none" />
+
+                {/* Aviro Sonar Pulse Ring */}
+                <div className="absolute -top-10 -right-10 w-32 h-32 pointer-events-none opacity-50">
+                  <div className="absolute inset-0 rounded-full border border-emerald-400 aviro-sonar-ring-1" />
+                  <div className="absolute inset-0 rounded-full border border-emerald-400 aviro-sonar-ring-2" />
+                </div>
+
+                <div className="relative z-10 flex items-start justify-between gap-4">
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 aviro-beacon-emerald" />
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500 text-slate-950 uppercase tracking-wider">
                         Komparasi Finansial AI
                       </span>

@@ -20,6 +20,8 @@ import {
   DEFAULT_FARMER_PROFILE,
 } from '@/lib/subscription-store';
 import UnverifiedAccountNotice from '@/components/ui/UnverifiedAccountNotice';
+import AviroHeroRouteCard from '@/components/ui/AviroHeroRouteCard';
+import AviroStatCard from '@/components/ui/AviroStatCard';
 import { INITIAL_FEED_SOURCES } from '@/lib/mock-data';
 import {
   Sparkles,
@@ -663,47 +665,55 @@ export default function PeternakDashboardPage() {
                 </div>
               </div>
 
-              {/* 3 Metric Cards */}
+              {/* Aviro Hero Logistics Route Card */}
+              <AviroHeroRouteCard
+                currentUser={currentUser}
+                originName="Sentra Pasokan Pakan Blitar (Jagung & Dedak)"
+                destinationName={`${currentUser?.business_name || 'Kandang Peternak'} (${currentUser?.location_address || 'Malang'})`}
+                distanceKm={18.4}
+                deliveryTimeMin={35}
+                savingsPercent={32.4}
+                activeFeedName="Dedak Padi Super & Maggot BSF Kering"
+              />
+
+              {/* Aviro Bento KPI Cards with Animated Wave & Rolling Numbers */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="p-5 rounded-2xl bg-[#0d1613] border border-emerald-950/80 space-y-2">
-                  <span className="text-xs font-medium text-slate-400">Populasi Unggas Kandang</span>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-2xl sm:text-3xl font-extrabold text-white">
-                      {population.toLocaleString('id-ID')}
-                    </span>
-                    <span className="text-xs text-teal-400 font-semibold">Ekor</span>
-                  </div>
-                  <p className="text-[11px] text-slate-400">
-                    Kebutuhan ransum: ±{feedPerDayKg.toFixed(0)} kg pakan / hari
-                  </p>
-                </div>
+                <AviroStatCard
+                  title="Populasi Unggas Kandang"
+                  value={population}
+                  suffix=" Ekor"
+                  subtext={`Kebutuhan: ±${feedPerDayKg.toFixed(0)} kg pakan / hari`}
+                  theme="teal"
+                  badge="Kapasitas Aktif"
+                  badgeTrend="neutral"
+                  showWave={true}
+                  showSonar={true}
+                />
 
-                <div className="p-5 rounded-2xl bg-[#0d1613] border border-emerald-950/80 space-y-2">
-                  <span className="text-xs font-medium text-slate-400">Proyeksi Penghematan Pakan</span>
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-xs text-emerald-400 font-bold">Rp</span>
-                    <span className="text-2xl sm:text-3xl font-extrabold text-emerald-400">
-                      {savingsPerMonth.toLocaleString('id-ID')}
-                    </span>
-                    <span className="text-xs text-slate-400">/ bulan</span>
-                  </div>
-                  <p className="text-[11px] text-slate-400">
-                    Hemat Rp {savingsPerDay.toLocaleString('id-ID')} setiap hari berkat pakan alternatif
-                  </p>
-                </div>
+                <AviroStatCard
+                  title="Proyeksi Penghematan Pakan"
+                  value={savingsPerMonth}
+                  prefix="Rp "
+                  suffix=" / bln"
+                  subtext={`Hemat Rp ${savingsPerDay.toLocaleString('id-ID')} / hari`}
+                  badge="+32.4% Margin"
+                  badgeTrend="up"
+                  theme="emerald"
+                  showWave={true}
+                  showSonar={false}
+                />
 
-                <div className="p-5 rounded-2xl bg-[#0d1613] border border-emerald-950/80 space-y-2">
-                  <span className="text-xs font-medium text-slate-400">Resep Ransum Tersimpan</span>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-2xl sm:text-3xl font-extrabold text-white">
-                      {savedRansums.length}
-                    </span>
-                    <span className="text-xs text-teal-400 font-semibold">Formula Nutrisi</span>
-                  </div>
-                  <p className="text-[11px] text-slate-400">
-                    Dihitung dengan AI Gemini 2.5 Flash sesuai iklim kandang
-                  </p>
-                </div>
+                <AviroStatCard
+                  title="Resep Ransum Tersimpan"
+                  value={savedRansums.length}
+                  suffix=" Formula"
+                  subtext="Dihitung AI Gemini 2.5 Flash presisi iklim"
+                  badge="AI Aktif"
+                  badgeTrend="up"
+                  theme="amber"
+                  showWave={true}
+                  showSonar={false}
+                />
               </div>
             </div>
           )}
@@ -734,10 +744,11 @@ export default function PeternakDashboardPage() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {savedRansums.map((ransum) => (
+                {savedRansums.map((ransum, idx) => (
                   <div
                     key={ransum.id}
-                    className="p-5 rounded-2xl bg-[#0d1613] border border-emerald-950/80 hover:border-teal-500/40 transition-all space-y-4 shadow-lg"
+                    style={{ animationDelay: `${Math.min(idx * 0.08, 0.4)}s` }}
+                    className="aviro-stagger-item aviro-ticket-card p-5 space-y-4 shadow-lg border border-emerald-950/80 hover:border-emerald-500/50"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div>

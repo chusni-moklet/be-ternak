@@ -138,3 +138,323 @@ body {
   border: 1px solid rgba(46, 88, 75, 0.8);
   box-shadow: 0 20px 30px -10px rgba(0, 0, 0, 0.5), 0 0 15px rgba(16, 185, 129, 0.08);
 }
+
+/* =========================================================================
+   AVIRO SIGNATURE MICRO-INTERACTIONS & LUXURY FLIGHT/LOGISTICS ANIMATIONS
+   ========================================================================= */
+
+/* Dotted Map Pattern Grid */
+.aviro-dotted-grid {
+  background-image: radial-gradient(rgba(16, 185, 129, 0.22) 1.2px, transparent 1.2px);
+  background-size: 20px 20px;
+}
+
+.aviro-dotted-grid-fine {
+  background-image: radial-gradient(rgba(20, 184, 166, 0.18) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+/* Route Dash Animation (curved flight/supply arc flow) */
+@keyframes aviroDashMove {
+  from {
+    stroke-dashoffset: 60;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.aviro-dashed-route {
+  stroke-dasharray: 6 6;
+  animation: aviroDashMove 2s linear infinite;
+}
+
+/* Sparkline Draw In */
+@keyframes aviroDrawPath {
+  0% {
+    stroke-dashoffset: 400;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.aviro-sparkline-path {
+  stroke-dasharray: 400;
+  stroke-dashoffset: 400;
+  animation: aviroDrawPath 1.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Sonar Concentric Rings */
+@keyframes aviroSonarPulse {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.8;
+  }
+  50% {
+    opacity: 0.35;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+.aviro-sonar-ring-1 {
+  animation: aviroSonarPulse 3s cubic-bezier(0, 0.2, 0.8, 1) infinite;
+}
+
+.aviro-sonar-ring-2 {
+  animation: aviroSonarPulse 3s cubic-bezier(0, 0.2, 0.8, 1) infinite;
+  animation-delay: 1s;
+}
+
+.aviro-sonar-ring-3 {
+  animation: aviroSonarPulse 3s cubic-bezier(0, 0.2, 0.8, 1) infinite;
+  animation-delay: 2s;
+}
+
+/* Beacon Glowing Pulse */
+@keyframes aviroBeaconGlow {
+  0%, 100% {
+    box-shadow: 0 0 10px rgba(16, 185, 129, 0.5), 0 0 20px rgba(16, 185, 129, 0.2);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 18px rgba(16, 185, 129, 0.8), 0 0 35px rgba(16, 185, 129, 0.4);
+    transform: scale(1.06);
+  }
+}
+
+.aviro-beacon-glow {
+  animation: aviroBeaconGlow 2.4s ease-in-out infinite;
+}
+
+/* Floating element hover effect */
+@keyframes aviroFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.aviro-float {
+  animation: aviroFloat 3.5s ease-in-out infinite;
+}
+
+/* Aviro Staggered List Ingress */
+@keyframes aviroCascadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.aviro-stagger-item {
+  animation: aviroCascadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Perforated Boarding Pass Ticket */
+.aviro-ticket-card {
+  position: relative;
+  background: linear-gradient(135deg, rgba(13, 23, 20, 0.95) 0%, rgba(8, 15, 13, 0.98) 100%);
+  border: 1px solid rgba(20, 184, 166, 0.25);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.aviro-ticket-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(16, 185, 129, 0.5);
+  box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.7), 0 0 18px rgba(16, 185, 129, 0.12);
+}
+
+/* Ticket semi-circle notches on left & right */
+.aviro-ticket-notch-l,
+.aviro-ticket-notch-r {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 24px;
+  background-color: var(--background);
+  z-index: 10;
+  transform: translateY(-50%);
+}
+
+.aviro-ticket-notch-l {
+  left: -1px;
+  border-top-right-radius: 12px;
+  border-bottom-right-radius: 12px;
+  border: 1px solid rgba(20, 184, 166, 0.25);
+  border-left: none;
+}
+
+.aviro-ticket-notch-r {
+  right: -1px;
+  border-top-left-radius: 12px;
+  border-bottom-left-radius: 12px;
+  border: 1px solid rgba(20, 184, 166, 0.25);
+  border-right: none;
+}
+
+
+/* ========================================================================== */
+/* AVIRO-INSPIRED ANIMATIONS & VISUAL STYLING                                */
+/* ========================================================================== */
+
+/* Dotted Map Pattern (Like Aviro world map card) */
+.aviro-dotted-pattern {
+  background-image: radial-gradient(circle, rgba(52, 211, 153, 0.22) 1.5px, transparent 1.5px);
+  background-size: 14px 14px;
+}
+
+.aviro-dotted-pattern-fine {
+  background-image: radial-gradient(circle, rgba(52, 211, 153, 0.15) 1.2px, transparent 1.2px);
+  background-size: 10px 10px;
+}
+
+/* Animated SVG Flight/Supply Arc Dash */
+@keyframes aviroDashMove {
+  0% {
+    stroke-dashoffset: 200;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.aviro-arc-animated {
+  stroke-dasharray: 8 6;
+  animation: aviroDashMove 4s linear infinite;
+}
+
+/* Concentric Sonar Radar Pulse Rings (Like Aviro Wallet/Flight Card) */
+@keyframes aviroSonarPulse {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.8;
+  }
+  50% {
+    opacity: 0.35;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+.aviro-sonar-ring-1 {
+  animation: aviroSonarPulse 3s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+
+.aviro-sonar-ring-2 {
+  animation: aviroSonarPulse 3s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+  animation-delay: 1s;
+}
+
+.aviro-sonar-ring-3 {
+  animation: aviroSonarPulse 3s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+  animation-delay: 2s;
+}
+
+/* Beacon Glowing Core */
+@keyframes aviroBeaconGlow {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.8), 0 0 20px rgba(245, 158, 11, 0.4);
+  }
+  50% {
+    transform: scale(1.2);
+    box-shadow: 0 0 18px rgba(245, 158, 11, 1), 0 0 35px rgba(245, 158, 11, 0.7);
+  }
+}
+
+.aviro-beacon-amber {
+  animation: aviroBeaconGlow 2s ease-in-out infinite;
+}
+
+@keyframes aviroBeaconEmerald {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 10px rgba(16, 185, 129, 0.8), 0 0 20px rgba(16, 185, 129, 0.4);
+  }
+  50% {
+    transform: scale(1.2);
+    box-shadow: 0 0 18px rgba(16, 185, 129, 1), 0 0 35px rgba(16, 185, 129, 0.7);
+  }
+}
+
+.aviro-beacon-emerald {
+  animation: aviroBeaconEmerald 2s ease-in-out infinite;
+}
+
+/* Staggered Card Cascade In */
+@keyframes aviroCascadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.aviro-stagger-item {
+  animation: aviroCascadeIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Smooth Wave Floating Undulation */
+@keyframes aviroWaveBreathe {
+  0%, 100% {
+    transform: translateY(0) scaleY(1);
+  }
+  50% {
+    transform: translateY(-2px) scaleY(1.05);
+  }
+}
+
+.aviro-wave-animated {
+  transform-origin: bottom;
+  animation: aviroWaveBreathe 4s ease-in-out infinite;
+}
+
+/* Perforated Ticket Card Styling with Concave Side Notches */
+.aviro-ticket-card {
+  position: relative;
+  background: #0d1714;
+  border-radius: 1.25rem;
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.aviro-ticket-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(16, 185, 129, 0.45);
+  box-shadow: 0 14px 28px -10px rgba(0, 0, 0, 0.6), 0 0 20px rgba(16, 185, 129, 0.12);
+}
+
+/* Golden Pill Button Glow (Aviro signature button) */
+.aviro-btn-gold {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: #070d0b;
+  font-weight: 800;
+  border-radius: 9999px;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 6px 16px -4px rgba(245, 158, 11, 0.4);
+}
+
+.aviro-btn-gold:hover {
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px -4px rgba(245, 158, 11, 0.6);
+}
+
+.aviro-btn-gold:active {
+  transform: scale(0.97);
+}

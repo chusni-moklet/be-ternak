@@ -398,21 +398,23 @@ export default function ControlBar({
               <Sliders className="w-3 h-3 text-emerald-400 shrink-0" />
               <span>Radius</span>
             </span>
-            <span className="text-[11px] font-extrabold text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded-full border border-emerald-800/60 whitespace-nowrap">
+            <span className="text-[11px] font-extrabold text-emerald-300 bg-emerald-950/90 px-2.5 py-0.5 rounded-full border border-emerald-500/50 shadow-sm shadow-emerald-500/20 whitespace-nowrap transition-transform hover:scale-105">
               {radiusKm} km
             </span>
           </div>
           <div className="flex items-center gap-2">
             <span className="text-[10px] text-slate-400 font-mono whitespace-nowrap">5km</span>
-            <input
-              type="range"
-              min="5"
-              max="30"
-              step="1"
-              value={radiusKm}
-              onChange={(e) => onRadiusChange(Number(e.target.value))}
-              className="w-full h-1.5 bg-[#091511] rounded-lg appearance-none cursor-pointer accent-emerald-400"
-            />
+            <div className="relative w-full flex items-center">
+              <input
+                type="range"
+                min="5"
+                max="30"
+                step="1"
+                value={radiusKm}
+                onChange={(e) => onRadiusChange(Number(e.target.value))}
+                className="w-full h-1.5 bg-[#091511] rounded-lg appearance-none cursor-pointer accent-emerald-400 focus:outline-none transition-all hover:accent-emerald-300"
+              />
+            </div>
             <span className="text-[10px] text-slate-400 font-mono whitespace-nowrap">30km</span>
           </div>
         </div>

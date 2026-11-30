@@ -155,7 +155,7 @@ export default function FeedListPanel({
             </button>
           </div>
         ) : (
-          filteredFeeds.map((feed) => {
+          filteredFeeds.map((feed, index) => {
             const catStyle = getCategoryBadgeColor(feed.category);
             const availStyle = getAvailabilityBadgeColor(feed.availability_status);
             const isSelected = selectedFeedId === feed.id;
@@ -165,10 +165,11 @@ export default function FeedListPanel({
             return (
               <div
                 key={feed.id}
-                className={`glass-panel rounded-2xl p-3.5 border transition-all shadow-md group ${
+                style={{ animationDelay: `${Math.min(index * 0.05, 0.4)}s` }}
+                className={`aviro-stagger-item aviro-ticket-card rounded-2xl p-3.5 border transition-all shadow-md group ${
                   isSelected
-                    ? 'border-emerald-400/80 bg-emerald-950/30 ring-1 ring-emerald-500/50'
-                    : 'border-emerald-950/70 hover:border-emerald-700/60'
+                    ? 'border-emerald-400/90 bg-emerald-950/40 ring-1 ring-emerald-500/60 shadow-emerald-950/40'
+                    : 'border-emerald-950/70 hover:border-emerald-600/60'
                 }`}
               >
                 {/* Header: Category & Availability */}
