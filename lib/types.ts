@@ -401,5 +401,91 @@ export interface HealthScanResult {
   scanned_at?: string;
 }
 
+// ============================================================================
+// PETA EKOSISTEM RANTAI PASOK TERPADU (HULU KE HILIR)
+// ============================================================================
+
+export type MapLocationType =
+  | 'feed_store'            // Toko Pakan Pabrikan & Obat (🔵)
+  | 'local_feed_potential'   // Potensi Bahan Pakan Lokal (🟢)
+  | 'egg_producer'          // Kandang Pemasok Telur (🟠)
+  | 'egg_distributor';       // Agen & Titik Distribusi Telur (🟣)
+
+export type LocationPrecisionMode =
+  | 'exact'                 // Titik koordinat presisi
+  | 'radius_area';          // Lingkaran radius 1-2km (Biosecurity)
+
+export type LocalFeedZoneType =
+  | 'pesisir'               // Pesisir / Laut
+  | 'pertanian'             // Pertanian / Perkebunan
+  | 'agroindustri';         // Agroindustri & Biokonversi
+
+export interface FeedIngredient {
+  name: string;
+  form: 'basah' | 'tepung';
+  price_per_kg: number;
+  main_nutrient: string;
+  max_inclusion_pct: number;
+  seasonality: 'sepanjang_tahun' | 'musiman';
+  technical_note?: string;
+}
+
+export interface LocalFeedMetadata {
+  zone_type: LocalFeedZoneType;
+  ingredients: FeedIngredient[];
+}
+
+export type EggGrade = 'Besar' | 'Sedang' | 'Kecil' | 'Retak';
+
+export interface EggProducerMetadata {
+  daily_capacity_kg: number;
+  available_stock_kg: number;
+  sync_from_recording?: boolean;
+  egg_grades: EggGrade[];
+  feed_highlights: string[];
+  pickup_rules?: string;
+}
+
+export interface EggDistributorMetadata {
+  wholesale_price_per_kg: number;
+  min_order_kg: number;
+  delivery_routes: string[];
+}
+
+export interface FeedStoreMetadata {
+  store_brands: string[];
+  available_supplies: string[];
+  price_range_summary?: string;
+}
+
+export type AnyLocationMetadata = Partial<
+  LocalFeedMetadata &
+  EggProducerMetadata &
+  EggDistributorMetadata &
+  FeedStoreMetadata
+>;
+
+export interface MapLocation {
+  id: string;
+  user_id?: string;
+  name: string;
+  location_type: MapLocationType;
+  precision_mode: LocationPrecisionMode;
+  latitude: number;
+  longitude: number;
+  radius_meters: number;
+  address_summary: string;
+  district?: string;
+  city?: string;
+  whatsapp_number?: string;
+  is_verified: boolean;
+  is_active: boolean;
+  metadata: AnyLocationMetadata;
+  created_at?: string;
+  updated_at?: string;
+  distance_km?: number; // Nilai jarak dihitung secara real-time
+}
+
+
 
 

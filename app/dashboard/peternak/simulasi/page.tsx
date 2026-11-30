@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useSyncExternalStore } from 'react';
+import React, { useState, useEffect, useMemo, useSyncExternalStore, Suspense } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Navbar from '@/components/ui/Navbar';
 import {
   UserProfile,
@@ -62,7 +62,7 @@ import {
   Cell,
 } from 'recharts';
 
-export default function LayerSimulationPage() {
+function LayerSimulationContent() {
   // 1. Data User & Context
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(DEFAULT_FARMER_PROFILE);
@@ -83,6 +83,35 @@ export default function LayerSimulationPage() {
   );
 
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  // State bahan baku lokal terpilih dari Peta Ekosistem
+  const [selectedEcoIngredient, setSelectedEcoIngredient] = useState<{
+    name: string;
+    price: number;
+    nutrient: string;
+    maxInclusion: number;
+    locationName: string;
+    form?: string;
+    zone?: string;
+  } | null>(null);
+
+  useEffect(() => {
+    const ingredientName = searchParams.get('ingredientName');
+    const price = searchParams.get('price');
+    if (ingredientName && price) {
+      setSelectedEcoIngredient({
+        name: ingredientName,
+        price: Number(price) || 2000,
+        nutrient: searchParams.get('nutrient') || 'Nutrisi Kunci Terverifikasi',
+        maxInclusion: Number(searchParams.get('maxInclusion')) || 10,
+        locationName: searchParams.get('locationName') || 'Peta Ekosistem Rantai Pasok',
+        form: searchParams.get('form') || 'tepung',
+        zone: searchParams.get('zone') || 'pertanian',
+      });
+      setIsUsingAiFeed(true);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     setMounted(true);
@@ -161,14 +190,23 @@ export default function LayerSimulationPage() {
     }
   };
 
-  // Cari rata-rata atau resep ransum AI milik user
+  // Cari rata-rata atau resep ransum AI milik user + faktor substitusi bahan lokal terpilih
   const aiRecipePrice = useMemo(() => {
+    let basePrice = 5400;
     if (savedRansums.length > 0) {
       const userRecipe = savedRansums.find((r) => r.user_id === currentUser?.id) || savedRansums[0];
-      return userRecipe.total_cost_per_kg || 5400;
+      basePrice = userRecipe.total_cost_per_kg || 5400;
     }
-    return 5400;
-  }, [savedRansums, currentUser]);
+
+    // Jika bahan lokal dari peta ekosistem terpilih, simulasikan penghematan substitusi ransum
+    if (selectedEcoIngredient) {
+      const inclusion = Math.min((selectedEcoIngredient.maxInclusion || 10) / 100, 0.25);
+      const blended = Math.round(basePrice * (1 - inclusion) + selectedEcoIngredient.price * inclusion);
+      return Math.min(blended, basePrice);
+    }
+
+    return basePrice;
+  }, [savedRansums, currentUser, selectedEcoIngredient]);
 
   // Efektif harga pakan yang digunakan
   const effectiveFeedPrice = isUsingAiFeed ? aiRecipePrice : hargaPakanKomersial;
@@ -819,6 +857,43 @@ export default function LayerSimulationPage() {
               </button>
             </div>
           </div>
+
+          {/* Banner: Terhubung dari Peta Ekosistem Rantai Pasok */}
+          {selectedEcoIngredient && (
+            <div className="p-4 rounded-2xl bg-gradient-to-r from-[#0c2419] to-[#07130e] border border-emerald-500/60 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in duration-300">
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shrink-0">
+                  <Sparkles className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-emerald-300 bg-emerald-950/90 px-2.5 py-0.5 rounded-full border border-emerald-600/60">
+                      Bahan Baku Lokal Terpilih dari Peta Ekosistem
+                    </span>
+                    <span className="text-xs font-black text-white">
+                      {selectedEcoIngredient.name} &bull; Rp {selectedEcoIngredient.price.toLocaleString('id-ID')}/kg
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-300 mt-1">
+                    Sumber: <strong className="text-white">{selectedEcoIngredient.locationName}</strong> &bull; Batas Maksimal Ransum: <strong className="text-amber-300">{selectedEcoIngredient.maxInclusion}%</strong> &bull; Nutrisi Kunci: <span className="text-emerald-300 font-semibold">{selectedEcoIngredient.nutrient}</span>
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="text-right hidden sm:block">
+                  <span className="text-[9px] text-slate-400 block uppercase font-bold">Biaya Ransum Teroptimasi:</span>
+                  <span className="text-xs font-black text-emerald-400">Rp {aiRecipePrice.toLocaleString('id-ID')}/kg</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedEcoIngredient(null)}
+                  className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 border border-slate-700 text-slate-400 hover:text-white cursor-pointer"
+                >
+                  Reset Bahan
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Toast Notification */}
           {noticeMessage && (
@@ -1862,5 +1937,22 @@ export default function LayerSimulationPage() {
         }
       `}</style>
     </div>
+  );
+}
+
+export default function LayerSimulationPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#070D0B] text-emerald-400 p-8 flex items-center justify-center">
+          <div className="flex items-center gap-3">
+            <div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+            <span className="text-sm font-bold">Memuat Simulasi Usaha Layer be-ternak...</span>
+          </div>
+        </div>
+      }
+    >
+      <LayerSimulationContent />
+    </Suspense>
   );
 }
