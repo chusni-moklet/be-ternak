@@ -102,30 +102,32 @@ export default function EcosystemMapInner({
 }: EcosystemMapInnerProps) {
   const [mapStyle, setMapStyle] = useState<MapStyle>('dark-osm');
 
-  // Tile layers definition
+  // Tile layers definition (100% free, no API key required)
   const tileConfig = useMemo(() => {
     switch (mapStyle) {
       case 'satellite':
         return {
           url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-          attribution: '&copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP',
+          attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics',
+          maxZoom: 18,
         };
       case 'light-osm':
-        return {
-          url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-        };
       case 'dark-osm':
       default:
         return {
-          url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+          url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+          maxZoom: 19,
         };
     }
   }, [mapStyle]);
 
   return (
-    <div className="w-full h-full relative select-none">
+    <div
+      className={`w-full h-full relative select-none ${
+        mapStyle === 'dark-osm' ? 'osm-dark-tiles' : ''
+      }`}
+    >
       <MapContainer
         center={center}
         zoom={radiusKm >= 30 ? 10 : 11}
@@ -138,9 +140,10 @@ export default function EcosystemMapInner({
 
         {/* Base Tile Layer */}
         <TileLayer
+          key={mapStyle === 'satellite' ? 'satellite' : 'osm'}
           attribution={tileConfig.attribution}
           url={tileConfig.url}
-          maxZoom={19}
+          maxZoom={tileConfig.maxZoom}
         />
 
         {/* Focal Center Search Radius Circle */}
