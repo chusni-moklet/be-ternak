@@ -17,12 +17,7 @@ import {
   ArrowRight,
   CheckCircle2,
   LogIn,
-  UserPlus,
   Navigation,
-  TrendingDown,
-  Zap,
-  Globe2,
-  Layers,
   LayoutDashboard,
 } from 'lucide-react';
 import AviroCountUp from '@/components/animations/AviroCountUp';
@@ -97,29 +92,19 @@ export default function LandingPage() {
           {mounted && activeUser && activeUser.role !== 'admin' ? (
             <Link
               href={dashboardHref}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/25 transition-all"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/25 transition-all"
             >
               <LayoutDashboard className="w-3.5 h-3.5" />
               <span>Buka Portal</span>
             </Link>
           ) : (
-            <>
-              <Link
-                href="/login"
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0d1714] hover:bg-emerald-950/60 border border-emerald-800/70 text-slate-200 hover:text-white text-xs font-semibold transition-all"
-              >
-                <LogIn className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Masuk</span>
-              </Link>
-              <Link
-                href="/login?mode=register"
-                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 text-xs font-extrabold shadow-lg shadow-emerald-500/25 transition-all"
-              >
-                <UserPlus className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Daftar Akun</span>
-                <span className="sm:hidden">Daftar</span>
-              </Link>
-            </>
+            <Link
+              href="/login"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 text-xs font-extrabold shadow-lg shadow-emerald-500/25 transition-all"
+            >
+              <LogIn className="w-3.5 h-3.5" />
+              <span>Masuk</span>
+            </Link>
           )}
         </div>
       </header>
@@ -167,11 +152,11 @@ export default function LandingPage() {
               </Link>
 
               <Link
-                href="/login?mode=register"
+                href="/login"
                 className="px-6 py-3.5 rounded-full bg-[#0d1c16] hover:bg-[#132920] border border-emerald-500/40 hover:border-emerald-400 text-emerald-300 hover:text-white text-xs sm:text-sm font-bold flex items-center gap-2 transition-all"
               >
-                <span>Daftar Mitra / Peternak</span>
-                <ArrowRight className="w-4 h-4" />
+                <LogIn className="w-4 h-4" />
+                <span>Masuk ke Portal</span>
               </Link>
             </div>
 
@@ -293,7 +278,8 @@ export default function LandingPage() {
               Peta Ekosistem Rantai Pasok Terpadu
             </span>
             <h2 className="text-2xl sm:text-3xl font-black text-white">
-              4 Layer Data Spasial dalam Satu Tampilan Peta
+              4 Layer Data Spasial<br />
+              dalam Satu Tampilan Peta
             </h2>
             <p className="text-xs sm:text-sm text-slate-400">
               Seluruh pelaku ekosistem perunggasan terhubung langsung dari ketersediaan pakan hingga distribusi hasil panen telur.
@@ -459,10 +445,10 @@ export default function LandingPage() {
             </div>
 
             <Link
-              href="/login?mode=register&role=peternak"
+              href="/login"
               className="w-full py-3 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg transition-all"
             >
-              <span>Daftar Sebagai Peternak</span>
+              <span>Masuk Portal Peternak</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
@@ -493,10 +479,10 @@ export default function LandingPage() {
             </div>
 
             <Link
-              href="/login?mode=register&role=pemilik_pakan"
+              href="/login"
               className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg transition-all"
             >
-              <span>Daftar Sebagai Pemilik Pakan / Mitra</span>
+              <span>Masuk Portal Pemilik Pakan</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
@@ -518,10 +504,7 @@ export default function LandingPage() {
               Peta Ekosistem
             </Link>
             <Link href="/login" className="hover:text-emerald-400 transition-colors">
-              Masuk Akun
-            </Link>
-            <Link href="/login?mode=register" className="hover:text-emerald-400 transition-colors">
-              Daftar Baru
+              Masuk
             </Link>
           </div>
         </div>

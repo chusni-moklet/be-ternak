@@ -327,6 +327,21 @@ function LoginRegisterContent() {
                 <span>{isLoading ? 'Memproses Masuk...' : 'Masuk ke Dashboard'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
+
+              <div className="pt-3 border-t border-slate-800/80 text-center text-xs text-slate-400">
+                Belum punya akun?{' '}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('register');
+                    setErrorMessage(null);
+                    setSuccessMessage(null);
+                  }}
+                  className="text-emerald-400 hover:text-emerald-300 font-bold hover:underline cursor-pointer"
+                >
+                  Daftar akun baru di sini &rarr;
+                </button>
+              </div>
             </form>
           )}
 

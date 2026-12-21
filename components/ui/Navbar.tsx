@@ -268,11 +268,10 @@ export default function Navbar({
               ) : mounted ? (
                 <Link
                   href="/login"
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition-all shadow-md shadow-emerald-600/20"
+                  className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition-all shadow-md shadow-emerald-600/20"
                 >
                   <LogIn className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Masuk / Daftar</span>
-                  <span className="sm:hidden">Masuk</span>
+                  <span>Masuk</span>
                 </Link>
               ) : null}
 
@@ -332,9 +331,9 @@ export default function Navbar({
                 </div>
                 <Link
                   href="/login"
-                  className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold text-xs shadow-md shadow-emerald-600/30"
+                  className="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white font-bold text-xs shadow-md shadow-emerald-600/30"
                 >
-                  Masuk / Daftar
+                  Masuk
                 </Link>
               </div>
             )}
