@@ -268,7 +268,7 @@ function ActivationContent() {
                 </Link>
 
                 <Link
-                  href="/"
+                  href="/peta"
                   className="w-full py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white font-semibold text-xs flex items-center justify-center gap-1.5 border border-slate-800 transition-all"
                 >
                   <span>Kembali ke Peta Interaktif</span>
@@ -333,7 +333,7 @@ function ActivationContent() {
                 </Link>
 
                 <Link
-                  href="/"
+                  href="/peta"
                   className="w-full py-2.5 rounded-2xl bg-slate-900 text-slate-400 hover:text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-all"
                 >
                   <span>Kembali ke Peta Interaktif</span>

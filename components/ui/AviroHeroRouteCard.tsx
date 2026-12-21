@@ -280,7 +280,7 @@ export default function AviroHeroRouteCard({
           </div>
 
           <Link
-            href="/"
+            href="/peta"
             className="w-full sm:w-auto px-6 py-3 aviro-btn-gold text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 group cursor-pointer"
           >
             <span>Buka Peta Spasial Rute</span>

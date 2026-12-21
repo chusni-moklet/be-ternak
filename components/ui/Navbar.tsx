@@ -63,11 +63,11 @@ export default function Navbar({
 
   const navLinks = [
     {
-      href: '/',
+      href: '/peta',
       label: 'Peta Interaktif',
       icon: Map,
       badge: null,
-      desc: 'Pemetaan Spasial & Potensi Pakan',
+      desc: 'Pemetaan Spasial & Ekosistem Rantai Pasok',
     },
     {
       href: '/dashboard/peternak',
@@ -191,12 +191,12 @@ export default function Navbar({
               href="/"
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0d1714] hover:bg-emerald-950/60 border border-emerald-500/30 text-emerald-300 hover:text-white font-semibold text-xs transition-all shadow-sm"
             >
-              <span>← Kembali ke Peta</span>
+              <span>← Kembali ke Beranda</span>
             </Link>
           ) : (
             <>
               {/* Active Region Pill (Only on Interactive Map page where region selection is used) */}
-              {pathname === '/' && (
+              {pathname === '/peta' && (
                 <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-950/40 border border-emerald-900/60 text-slate-300">
                   <MapPin className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                   <span className="font-medium text-[11px] text-emerald-300 max-w-[160px] truncate">

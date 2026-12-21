@@ -361,7 +361,7 @@ export default function UnverifiedAccountNotice({
       {/* Navigation Footer */}
       <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
         <Link
-          href="/"
+          href="/peta"
           className="text-slate-400 hover:text-white flex items-center gap-1 transition-colors"
         >
           <span>← Kembali ke Peta Interaktif</span>

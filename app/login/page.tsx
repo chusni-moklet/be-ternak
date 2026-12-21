@@ -16,7 +16,6 @@ import {
   UserProfile,
 } from '@/lib/types';
 import {
-  ShieldCheck,
   Users,
   Store,
   Lock,
@@ -30,8 +29,6 @@ import {
   CheckCircle2,
   AlertCircle,
   ArrowRight,
-  Sparkles,
-  Layers,
   Leaf,
   Clock,
 } from 'lucide-react';
@@ -92,13 +89,6 @@ function LoginRegisterContent() {
       })
       .catch((e) => console.warn('Sync /api/users notice:', e));
   }, []);
-
-  // Handle Quick Demo Account Autofill
-  const handleQuickLogin = (email: string, pass: string) => {
-    setLoginEmail(email);
-    setLoginPassword(pass);
-    setErrorMessage(null);
-  };
 
   // Submit Login
   const handleLoginSubmit = async (e: React.FormEvent) => {
@@ -225,7 +215,7 @@ function LoginRegisterContent() {
               be-<span className="text-emerald-400">ternak</span> Authentication
             </h1>
             <p className="text-xs sm:text-sm text-slate-400">
-              Satu portal terintegrasi untuk Peternak Unggas, Pemilik Pakan Alternatif, dan Administrator
+              Satu portal terintegrasi untuk Peternak Unggas dan Pemilik Pakan Alternatif
             </p>
           </div>
 
@@ -337,29 +327,6 @@ function LoginRegisterContent() {
                 <span>{isLoading ? 'Memproses Masuk...' : 'Masuk ke Dashboard'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
-
-              {/* Quick Admin Credentials Autofill */}
-              <div className="pt-3 border-t border-slate-800 space-y-2">
-                <span className="text-[11px] font-semibold text-slate-400 block text-center">
-                  Akses Cepat Administrator be-ternak:
-                </span>
-                <div className="flex justify-center">
-                  <button
-                    type="button"
-                    onClick={() => handleQuickLogin('chusniarin12@gmail.com', 'skylandO2')}
-                    className="w-full sm:w-auto px-4 py-2 rounded-xl bg-slate-900/90 border border-emerald-500/30 hover:border-emerald-400 text-left transition-all group flex items-center justify-between gap-4"
-                  >
-                    <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs">
-                      <ShieldCheck className="w-4 h-4 shrink-0" />
-                      <span>Masuk sebagai Admin</span>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-[10px] text-slate-300 font-mono">chusniarin12@gmail.com</p>
-                      <p className="text-[9px] text-slate-500">Pass: skylandO2</p>
-                    </div>
-                  </button>
-                </div>
-              </div>
             </form>
           )}
 
@@ -626,9 +593,13 @@ function LoginRegisterContent() {
           )}
 
           {/* Footer Navigation */}
-          <div className="pt-2 text-center text-xs text-slate-400">
+          <div className="pt-2 flex flex-wrap items-center justify-center gap-4 text-xs text-slate-400">
             <Link href="/" className="text-emerald-400 hover:underline">
-              ← Kembali ke Peta Interaktif Spasial
+              ← Kembali ke Halaman Utama
+            </Link>
+            <span className="text-slate-700">&bull;</span>
+            <Link href="/peta" className="text-teal-400 hover:underline">
+              Buka Peta Ekosistem
             </Link>
           </div>
         </div>

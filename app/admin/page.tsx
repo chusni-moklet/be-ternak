@@ -633,7 +633,7 @@ export default function AdminDashboardPage() {
               </span>
               <div className="space-y-1">
                 <Link
-                  href="/"
+                  href="/peta"
                   className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-900/60 transition-all"
                 >
                   <div className="flex items-center gap-2.5">
@@ -754,7 +754,7 @@ export default function AdminDashboardPage() {
 
             <div className="flex items-center gap-2">
               <Link
-                href="/"
+                href="/peta"
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white text-xs font-semibold border border-slate-700/60 transition-all"
               >
                 <ArrowLeft className="w-4 h-4" />
