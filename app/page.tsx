@@ -43,11 +43,11 @@ export default function LandingPage() {
       : '/login';
 
   return (
-    <div className="min-h-screen bg-[#060d0a] text-slate-100 flex flex-col font-sans selection:bg-emerald-500 selection:text-slate-950 overflow-x-hidden">
+    <div className="min-h-screen bg-[#060d0a] text-slate-100 flex flex-col font-sans selection:bg-emerald-500 selection:text-slate-950 overflow-x-clip">
       {/* ================================================================= */}
-      {/* LANDING HEADER / NAVBAR                                           */}
+      {/* LANDING HEADER / NAVBAR (Fixed Top saat Scroll)                   */}
       {/* ================================================================= */}
-      <header className="h-16 border-b border-emerald-950/70 bg-[#070d0b]/90 backdrop-blur-md px-4 sm:px-8 flex items-center justify-between sticky top-0 z-40">
+      <header className="h-16 border-b border-emerald-950/70 bg-[#070d0b]/95 backdrop-blur-md px-4 sm:px-8 flex items-center justify-between fixed top-0 inset-x-0 z-50 shadow-lg shadow-black/30">
         <Link href="/" className="flex items-center gap-2.5 group">
           <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-500/20 border border-emerald-400/40 group-hover:scale-105 transition-transform">
             <Leaf className="w-5 h-5 text-white" />
@@ -108,6 +108,7 @@ export default function LandingPage() {
           )}
         </div>
       </header>
+      <div className="h-16 shrink-0" aria-hidden="true" />
 
       {/* ================================================================= */}
       {/* HERO SECTION                                                      */}
@@ -271,7 +272,7 @@ export default function LandingPage() {
       {/* ================================================================= */}
       {/* 4 LAYER PETA EKOSISTEM HULU KE HILIR                              */}
       {/* ================================================================= */}
-      <section id="ekosistem" className="py-16 px-4 sm:px-8 border-t border-emerald-950/70 bg-[#07100c]">
+      <section id="ekosistem" className="py-16 px-4 sm:px-8 border-t border-emerald-950/70 bg-[#07100c] scroll-mt-16">
         <div className="max-w-6xl mx-auto space-y-10">
           <div className="text-center max-w-2xl mx-auto space-y-2">
             <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-400">
@@ -360,7 +361,7 @@ export default function LandingPage() {
       {/* ================================================================= */}
       {/* FITUR UNGGULAN PLATFORM                                           */}
       {/* ================================================================= */}
-      <section id="fitur" className="py-16 px-4 sm:px-8 border-t border-emerald-950/70">
+      <section id="fitur" className="py-16 px-4 sm:px-8 border-t border-emerald-950/70 scroll-mt-16">
         <div className="max-w-6xl mx-auto space-y-10">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="space-y-2 max-w-xl">
@@ -417,7 +418,7 @@ export default function LandingPage() {
       {/* ================================================================= */}
       {/* PILIHAN PERAN / CTA PENDAFTARAN                                   */}
       {/* ================================================================= */}
-      <section id="peran" className="py-16 px-4 sm:px-8 border-t border-emerald-950/70 bg-[#07100c]">
+      <section id="peran" className="py-16 px-4 sm:px-8 border-t border-emerald-950/70 bg-[#07100c] scroll-mt-16">
         <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Card Peternak */}
           <div className="p-7 rounded-3xl bg-gradient-to-br from-[#0e221b] to-[#08130f] border border-teal-500/40 space-y-5 flex flex-col justify-between">

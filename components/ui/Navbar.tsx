@@ -129,7 +129,7 @@ export default function Navbar({
 
   return (
     <>
-      <header className="h-16 border-b border-emerald-950/60 bg-[#070d0b]/95 backdrop-blur-md px-3 sm:px-6 flex items-center justify-between shrink-0 z-30 sticky top-0">
+      <header className="h-16 border-b border-emerald-950/60 bg-[#070d0b]/95 backdrop-blur-md px-3 sm:px-6 flex items-center justify-between shrink-0 z-50 sticky top-0">
         {/* Brand & Title */}
         <div className="flex items-center gap-2.5">
           <Link href="/" className="flex items-center gap-2 group">
