@@ -20,6 +20,7 @@ import {
   DEFAULT_FARMER_PROFILE,
 } from '@/lib/subscription-store';
 import UnverifiedAccountNotice from '@/components/ui/UnverifiedAccountNotice';
+import PaymentDestinationBox from '@/components/ui/PaymentDestinationBox';
 import AviroHeroRouteCard from '@/components/ui/AviroHeroRouteCard';
 import AviroStatCard from '@/components/ui/AviroStatCard';
 import { INITIAL_FEED_SOURCES } from '@/lib/mock-data';
@@ -1054,14 +1055,7 @@ export default function PeternakDashboardPage() {
               </div>
 
               {/* Rekening Tujuan */}
-              <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2 text-xs">
-                <span className="font-bold text-slate-200 block">Rekening Resmi be-ternak:</span>
-                <div className="space-y-1 text-slate-300">
-                  <p>• <strong>BCA:</strong> 8820-123-999 a.n PT be-ternak Agritech</p>
-                  <p>• <strong>Mandiri:</strong> 144-00-9988-121 a.n PT be-ternak Agritech</p>
-                  <p>• <strong>QRIS Dinamis:</strong> Tersedia di kasir aplikasi</p>
-                </div>
-              </div>
+              <PaymentDestinationBox selectedMethod={selectedPaymentMethod} />
 
               <div>
                 <label className="text-xs font-semibold text-slate-300 block mb-1.5">

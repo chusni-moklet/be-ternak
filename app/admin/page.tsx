@@ -8,7 +8,14 @@ import {
   SubscriptionTransaction,
   UserProfile,
   FeedSource,
+  PaymentGatewaySettings,
+  BankAccountConfig,
 } from '@/lib/types';
+import {
+  DEFAULT_PAYMENT_SETTINGS,
+  loadPaymentSettingsFromStorage,
+  savePaymentSettingsToStorage,
+} from '@/lib/payment-settings';
 import {
   loadTransactionsFromStorage,
   loadUsersFromStorage,
@@ -51,6 +58,12 @@ import {
   Trash2,
   Copy,
   Send,
+  Pencil,
+  Save,
+  Plus,
+  QrCode,
+  Upload,
+  RotateCcw,
 } from 'lucide-react';
 
 type AdminTab = 'overview' | 'verification' | 'users' | 'feeds' | 'reports' | 'payments';
@@ -116,8 +129,27 @@ export default function AdminDashboardPage() {
     setTransactions([...loadTransactionsFromStorage()]);
     setUsers([...loadUsersFromStorage()]);
     setFeedSources([...loadFeedSourcesFromStorage()]);
+    const localPay = loadPaymentSettingsFromStorage();
+    setPaymentSettings(localPay);
+    setPaymentDraft(localPay);
+    fetch('/api/payment-settings')
+      .then((res) => res.json())
+      .then((json) => {
+        if (json?.success && json.data) {
+          setPaymentSettings(json.data);
+          setPaymentDraft(json.data);
+          savePaymentSettingsToStorage(json.data);
+        }
+      })
+      .catch(() => {});
     syncUsersFromCloud();
   }, [router]);
+
+  // Payment Gateway Settings State (Editable by Admin)
+  const [paymentSettings, setPaymentSettings] = useState<PaymentGatewaySettings>(DEFAULT_PAYMENT_SETTINGS);
+  const [paymentDraft, setPaymentDraft] = useState<PaymentGatewaySettings>(DEFAULT_PAYMENT_SETTINGS);
+  const [isEditingPayments, setIsEditingPayments] = useState(false);
+  const [isSavingPaymentSettings, setIsSavingPaymentSettings] = useState(false);
 
   // Mobile Side Menu Open/Close
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -2121,48 +2153,536 @@ export default function AdminDashboardPage() {
           )}
 
           {/* =============================================================== */}
-          {/* TAB: PAYMENTS (REKENING & GATEWAY)                              */}
+          {/* TAB: PAYMENTS (REKENING & GATEWAY - EDITABLE BY ADMIN)          */}
           {/* =============================================================== */}
           {activeTab === 'payments' && (
             <div className="space-y-6">
-              <div className="p-6 rounded-2xl bg-[#0d1613] border border-emerald-950/70 space-y-4">
-                <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                  <CreditCard className="w-5 h-5 text-emerald-400" />
-                  Rekening Operasional & Settlement be-ternak
-                </h2>
-                <p className="text-xs text-slate-400">
-                  Semua transaksi biaya langganan dari Peternak dan Pemilik Pakan disalurkan ke rekening bank resmi berbadan hukum:
-                </p>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                  <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
-                    <span className="text-xs font-bold text-emerald-400 uppercase">Rekening Utama (BCA)</span>
-                    <h3 className="text-base font-extrabold text-white">Bank Central Asia (BCA)</h3>
-                    <p className="text-sm font-mono text-slate-200">No. Rek: <strong>8820-123-999</strong></p>
-                    <p className="text-xs text-slate-400">Atas Nama: <strong>PT be-ternak Agritech Indonesia</strong></p>
+              <div className="p-6 rounded-2xl bg-[#0d1613] border border-emerald-950/70 space-y-5">
+                {/* Header & Edit Controls */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-emerald-950/80 pb-4">
+                  <div>
+                    <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                      <CreditCard className="w-5 h-5 text-emerald-400" />
+                      Rekening Operasional &amp; Settlement be-ternak
+                    </h2>
+                    <p className="text-xs text-slate-400 mt-1">
+                      Semua transaksi biaya langganan dari Peternak dan Pemilik Pakan disalurkan ke rekening bank &amp; QRIS resmi berikut:
+                    </p>
                   </div>
 
-                  <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
-                    <span className="text-xs font-bold text-teal-400 uppercase">Rekening Cadangan (Mandiri)</span>
-                    <h3 className="text-base font-extrabold text-white">Bank Mandiri</h3>
-                    <p className="text-sm font-mono text-slate-200">No. Rek: <strong>144-00-9988-121</strong></p>
-                    <p className="text-xs text-slate-400">Atas Nama: <strong>PT be-ternak Agritech Indonesia</strong></p>
-                  </div>
-
-                  <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
-                    <span className="text-xs font-bold text-emerald-400 uppercase">Rekening Wilayah (BRI)</span>
-                    <h3 className="text-base font-extrabold text-white">Bank Rakyat Indonesia (BRI)</h3>
-                    <p className="text-sm font-mono text-slate-200">No. Rek: <strong>0122-01-002341-50-2</strong></p>
-                    <p className="text-xs text-slate-400">Atas Nama: <strong>PT be-ternak Agritech Indonesia</strong></p>
-                  </div>
-
-                  <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
-                    <span className="text-xs font-bold text-amber-400 uppercase">QRIS Dinamis Multi-Payment</span>
-                    <h3 className="text-base font-extrabold text-white">QRIS Nasional (NMID)</h3>
-                    <p className="text-sm font-mono text-slate-200">NMID: <strong>ID1020268899120</strong></p>
-                    <p className="text-xs text-slate-400">Mendukung GoPay, OVO, ShopeePay, DANA, BCA Mobile</p>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {!isEditingPayments ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPaymentDraft(JSON.parse(JSON.stringify(paymentSettings)));
+                          setIsEditingPayments(true);
+                        }}
+                        className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/20 transition-all cursor-pointer"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        <span>Edit No. Rekening &amp; QRIS</span>
+                      </button>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPaymentDraft(JSON.parse(JSON.stringify(DEFAULT_PAYMENT_SETTINGS)));
+                          }}
+                          className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs font-semibold transition-all cursor-pointer"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          <span>Default</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPaymentDraft(paymentSettings);
+                            setIsEditingPayments(false);
+                          }}
+                          className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs font-semibold transition-all cursor-pointer"
+                        >
+                          Batal
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isSavingPaymentSettings}
+                          onClick={async () => {
+                            setIsSavingPaymentSettings(true);
+                            try {
+                              const savedLocal = savePaymentSettingsToStorage(paymentDraft);
+                              let savedData = savedLocal;
+                              const res = await fetch('/api/payment-settings', {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(savedLocal),
+                              });
+                              if (res.ok) {
+                                const json = await res.json();
+                                if (json.success && json.data) {
+                                  savedData = savePaymentSettingsToStorage(json.data);
+                                }
+                              }
+                              setPaymentSettings(savedData);
+                              setPaymentDraft(savedData);
+                              setIsEditingPayments(false);
+                              setNotification({
+                                type: 'success',
+                                message: 'Pengaturan Nomor Rekening & QRIS berhasil diperbarui dan langsung aktif di seluruh portal pengguna!',
+                              });
+                              setTimeout(() => setNotification(null), 4000);
+                            } catch {
+                              setNotification({
+                                type: 'info',
+                                message: 'Pengaturan rekening & QRIS tersimpan secara lokal.',
+                              });
+                              setIsEditingPayments(false);
+                            } finally {
+                              setIsSavingPaymentSettings(false);
+                            }
+                          }}
+                          className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 text-xs font-extrabold shadow-lg shadow-emerald-500/25 transition-all cursor-pointer disabled:opacity-50"
+                        >
+                          <Save className="w-3.5 h-3.5" />
+                          <span>{isSavingPaymentSettings ? 'Menyimpan...' : 'Simpan Perubahan'}</span>
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
+
+                {/* VIEW MODE */}
+                {!isEditingPayments ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                    {paymentSettings.bankAccounts.map((acc, idx) => (
+                      <div
+                        key={acc.id || idx}
+                        className={`p-4 rounded-xl bg-slate-900/80 border space-y-2 relative ${
+                          acc.isActive
+                            ? 'border-slate-800'
+                            : 'border-rose-900/40 opacity-60'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-emerald-400 uppercase">
+                            {acc.label}
+                          </span>
+                          <span
+                            className={`text-[10px] px-2 py-0.5 rounded-full font-bold border ${
+                              acc.isActive
+                                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                                : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                            }`}
+                          >
+                            {acc.isActive ? 'Aktif' : 'Nonaktif'}
+                          </span>
+                        </div>
+                        <h3 className="text-base font-extrabold text-white">{acc.bankName}</h3>
+                        <p className="text-sm font-mono text-slate-200">
+                          No. Rek: <strong>{acc.accountNumber}</strong>
+                        </p>
+                        <p className="text-xs text-slate-400">
+                          Atas Nama: <strong>{acc.accountHolder}</strong>
+                        </p>
+                      </div>
+                    ))}
+
+                    {/* QRIS Card (View Mode) */}
+                    <div
+                      className={`p-4 rounded-xl bg-slate-900/80 border space-y-3 ${
+                        paymentSettings.qris.isActive
+                          ? 'border-amber-500/30'
+                          : 'border-rose-900/40 opacity-60'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-amber-400 uppercase">
+                          {paymentSettings.qris.label}
+                        </span>
+                        <span
+                          className={`text-[10px] px-2 py-0.5 rounded-full font-bold border ${
+                            paymentSettings.qris.isActive
+                              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                              : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                          }`}
+                        >
+                          {paymentSettings.qris.isActive ? 'Aktif' : 'Nonaktif'}
+                        </span>
+                      </div>
+
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="space-y-1.5 min-w-0">
+                          <h3 className="text-base font-extrabold text-white">
+                            {paymentSettings.qris.title}
+                          </h3>
+                          <p className="text-sm font-mono text-slate-200">
+                            NMID: <strong>{paymentSettings.qris.nmid}</strong>
+                          </p>
+                          <p className="text-xs text-slate-400">
+                            Merchant: <strong>{paymentSettings.qris.merchantName}</strong>
+                          </p>
+                          <p className="text-[11px] text-slate-400">
+                            {paymentSettings.qris.supportedApps}
+                          </p>
+                        </div>
+
+                        {paymentSettings.qris.qrisImageUrl ? (
+                          <div className="w-24 h-24 rounded-xl bg-white p-1.5 border border-amber-400/50 shrink-0 overflow-hidden shadow-md">
+                            <img
+                              src={paymentSettings.qris.qrisImageUrl}
+                              alt="QRIS be-ternak"
+                              className="w-full h-full object-contain"
+                            />
+                          </div>
+                        ) : (
+                          <div className="w-20 h-20 rounded-xl bg-slate-950 border border-dashed border-slate-700 flex flex-col items-center justify-center text-slate-500 shrink-0 text-[10px] text-center p-1">
+                            <QrCode className="w-6 h-6 text-amber-400/70 mb-1" />
+                            <span>Belum ada gambar</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  /* EDIT MODE */
+                  <div className="space-y-6 pt-1">
+                    {/* Bagian 1: Daftar Rekening Bank */}
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+                          1. Edit Rekening Transfer Bank ({paymentDraft.bankAccounts.length})
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const newAcc: BankAccountConfig = {
+                              id: `bank-${Date.now()}`,
+                              label: `Rekening Tambahan`,
+                              bankName: 'Bank Baru',
+                              accountNumber: '',
+                              accountHolder: 'PT be-ternak Agritech Indonesia',
+                              isActive: true,
+                            };
+                            setPaymentDraft((prev) => ({
+                              ...prev,
+                              bankAccounts: [...prev.bankAccounts, newAcc],
+                            }));
+                          }}
+                          className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Tambah Rekening Bank</span>
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {paymentDraft.bankAccounts.map((acc, index) => (
+                          <div
+                            key={acc.id || index}
+                            className="p-4 rounded-xl bg-slate-900/90 border border-emerald-800/60 space-y-3"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-200 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={acc.isActive}
+                                  onChange={(e) => {
+                                    const updated = [...paymentDraft.bankAccounts];
+                                    updated[index] = { ...acc, isActive: e.target.checked };
+                                    setPaymentDraft({ ...paymentDraft, bankAccounts: updated });
+                                  }}
+                                  className="accent-emerald-500 w-4 h-4"
+                                />
+                                <span>Rekening Aktif</span>
+                              </label>
+
+                              {paymentDraft.bankAccounts.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const updated = paymentDraft.bankAccounts.filter((_, i) => i !== index);
+                                    setPaymentDraft({ ...paymentDraft, bankAccounts: updated });
+                                  }}
+                                  className="p-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 border border-rose-800/50 cursor-pointer"
+                                  title="Hapus Rekening"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                              <div>
+                                <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
+                                  Label Rekening
+                                </label>
+                                <input
+                                  type="text"
+                                  value={acc.label}
+                                  onChange={(e) => {
+                                    const updated = [...paymentDraft.bankAccounts];
+                                    updated[index] = { ...acc, label: e.target.value };
+                                    setPaymentDraft({ ...paymentDraft, bankAccounts: updated });
+                                  }}
+                                  placeholder="Contoh: Rekening Utama (BCA)"
+                                  className="w-full px-3 py-2 rounded-lg bg-[#07110d] border border-emerald-900/80 text-xs text-white focus:outline-none focus:border-emerald-500"
+                                />
+                              </div>
+
+                              <div>
+                                <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
+                                  Nama Bank
+                                </label>
+                                <input
+                                  type="text"
+                                  value={acc.bankName}
+                                  onChange={(e) => {
+                                    const updated = [...paymentDraft.bankAccounts];
+                                    updated[index] = { ...acc, bankName: e.target.value };
+                                    setPaymentDraft({ ...paymentDraft, bankAccounts: updated });
+                                  }}
+                                  placeholder="Contoh: Bank Central Asia (BCA)"
+                                  className="w-full px-3 py-2 rounded-lg bg-[#07110d] border border-emerald-900/80 text-xs text-white focus:outline-none focus:border-emerald-500"
+                                />
+                              </div>
+                            </div>
+
+                            <div>
+                              <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
+                                Nomor Rekening
+                              </label>
+                              <input
+                                type="text"
+                                value={acc.accountNumber}
+                                onChange={(e) => {
+                                  const updated = [...paymentDraft.bankAccounts];
+                                  updated[index] = { ...acc, accountNumber: e.target.value };
+                                  setPaymentDraft({ ...paymentDraft, bankAccounts: updated });
+                                }}
+                                placeholder="Contoh: 8820-123-999"
+                                className="w-full px-3 py-2 rounded-lg bg-[#07110d] border border-emerald-900/80 text-xs font-mono text-emerald-300 font-bold focus:outline-none focus:border-emerald-500"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
+                                Atas Nama Pemilik Rekening
+                              </label>
+                              <input
+                                type="text"
+                                value={acc.accountHolder}
+                                onChange={(e) => {
+                                  const updated = [...paymentDraft.bankAccounts];
+                                  updated[index] = { ...acc, accountHolder: e.target.value };
+                                  setPaymentDraft({ ...paymentDraft, bankAccounts: updated });
+                                }}
+                                placeholder="Contoh: PT be-ternak Agritech Indonesia"
+                                className="w-full px-3 py-2 rounded-lg bg-[#07110d] border border-emerald-900/80 text-xs text-white focus:outline-none focus:border-emerald-500"
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Bagian 2: Edit Pengaturan QRIS & Upload Gambar QRIS */}
+                    <div className="p-4 sm:p-5 rounded-xl bg-amber-950/15 border border-amber-500/40 space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                          <QrCode className="w-4 h-4" />
+                          2. Edit Pengaturan QRIS &amp; Upload Kode QR
+                        </span>
+                        <label className="inline-flex items-center gap-2 text-xs font-bold text-amber-200 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={paymentDraft.qris.isActive}
+                            onChange={(e) =>
+                              setPaymentDraft({
+                                ...paymentDraft,
+                                qris: { ...paymentDraft.qris, isActive: e.target.checked },
+                              })
+                            }
+                            className="accent-amber-500 w-4 h-4"
+                          />
+                          <span>Aktifkan Pembayaran QRIS</span>
+                        </label>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+                        <div className="md:col-span-8 space-y-3">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                              <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
+                                Label QRIS
+                              </label>
+                              <input
+                                type="text"
+                                value={paymentDraft.qris.label}
+                                onChange={(e) =>
+                                  setPaymentDraft({
+                                    ...paymentDraft,
+                                    qris: { ...paymentDraft.qris, label: e.target.value },
+                                  })
+                                }
+                                className="w-full px-3 py-2 rounded-lg bg-[#07110d] border border-amber-900/70 text-xs text-white focus:outline-none focus:border-amber-500"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
+                                Judul QRIS
+                              </label>
+                              <input
+                                type="text"
+                                value={paymentDraft.qris.title}
+                                onChange={(e) =>
+                                  setPaymentDraft({
+                                    ...paymentDraft,
+                                    qris: { ...paymentDraft.qris, title: e.target.value },
+                                  })
+                                }
+                                className="w-full px-3 py-2 rounded-lg bg-[#07110d] border border-amber-900/70 text-xs text-white focus:outline-none focus:border-amber-500"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                              <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
+                                Nomor NMID QRIS
+                              </label>
+                              <input
+                                type="text"
+                                value={paymentDraft.qris.nmid}
+                                onChange={(e) =>
+                                  setPaymentDraft({
+                                    ...paymentDraft,
+                                    qris: { ...paymentDraft.qris, nmid: e.target.value },
+                                  })
+                                }
+                                placeholder="ID1020268899120"
+                                className="w-full px-3 py-2 rounded-lg bg-[#07110d] border border-amber-900/70 text-xs font-mono text-amber-300 font-bold focus:outline-none focus:border-amber-500"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
+                                Nama Merchant QRIS
+                              </label>
+                              <input
+                                type="text"
+                                value={paymentDraft.qris.merchantName}
+                                onChange={(e) =>
+                                  setPaymentDraft({
+                                    ...paymentDraft,
+                                    qris: { ...paymentDraft.qris, merchantName: e.target.value },
+                                  })
+                                }
+                                className="w-full px-3 py-2 rounded-lg bg-[#07110d] border border-amber-900/70 text-xs text-white focus:outline-none focus:border-amber-500"
+                              />
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
+                              Keterangan E-Wallet / Aplikasi Pendukung
+                            </label>
+                            <input
+                              type="text"
+                              value={paymentDraft.qris.supportedApps}
+                              onChange={(e) =>
+                                setPaymentDraft({
+                                  ...paymentDraft,
+                                  qris: { ...paymentDraft.qris, supportedApps: e.target.value },
+                                })
+                              }
+                              className="w-full px-3 py-2 rounded-lg bg-[#07110d] border border-amber-900/70 text-xs text-white focus:outline-none focus:border-amber-500"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
+                              URL Gambar QRIS (opsional jika tidak upload file)
+                            </label>
+                            <input
+                              type="text"
+                              value={paymentDraft.qris.qrisImageUrl}
+                              onChange={(e) =>
+                                setPaymentDraft({
+                                  ...paymentDraft,
+                                  qris: { ...paymentDraft.qris, qrisImageUrl: e.target.value },
+                                })
+                              }
+                              placeholder="https://... atau upload file QRIS di samping"
+                              className="w-full px-3 py-2 rounded-lg bg-[#07110d] border border-amber-900/70 text-xs text-slate-200 focus:outline-none focus:border-amber-500"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Upload & Preview Gambar QRIS */}
+                        <div className="md:col-span-4 flex flex-col items-center gap-3 p-4 rounded-xl bg-[#07110d] border border-amber-900/60">
+                          {paymentDraft.qris.qrisImageUrl ? (
+                            <div className="w-36 h-36 rounded-xl bg-white p-2 border border-amber-400/60 overflow-hidden shadow-lg">
+                              <img
+                                src={paymentDraft.qris.qrisImageUrl}
+                                alt="Preview QRIS"
+                                className="w-full h-full object-contain"
+                              />
+                            </div>
+                          ) : (
+                            <div className="w-36 h-36 rounded-xl bg-slate-950 border border-dashed border-amber-800/70 flex flex-col items-center justify-center text-slate-400 text-center p-3 gap-1.5">
+                              <QrCode className="w-10 h-10 text-amber-400/70" />
+                              <span className="text-[11px]">Upload Gambar QRIS (PNG/JPG)</span>
+                            </div>
+                          )}
+
+                          <div className="flex flex-wrap items-center justify-center gap-2 w-full">
+                            <label className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold cursor-pointer transition-all">
+                              <Upload className="w-3.5 h-3.5" />
+                              <span>Upload QRIS</span>
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                className="hidden"
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  if (!file) return;
+                                  const reader = new FileReader();
+                                  reader.onload = () => {
+                                    if (typeof reader.result === 'string') {
+                                      setPaymentDraft((prev) => ({
+                                        ...prev,
+                                        qris: { ...prev.qris, qrisImageUrl: reader.result as string },
+                                      }));
+                                    }
+                                  };
+                                  reader.readAsDataURL(file);
+                                }}
+                              />
+                            </label>
+
+                            {paymentDraft.qris.qrisImageUrl && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPaymentDraft((prev) => ({
+                                    ...prev,
+                                    qris: { ...prev.qris, qrisImageUrl: '' },
+                                  }))
+                                }
+                                className="px-2.5 py-2 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-800/60 text-xs font-semibold cursor-pointer"
+                                title="Hapus Gambar QRIS"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}

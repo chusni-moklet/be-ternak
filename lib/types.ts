@@ -486,6 +486,36 @@ export interface MapLocation {
   distance_km?: number; // Nilai jarak dihitung secara real-time
 }
 
+// ============================================================================
+// PENGATURAN REKENING & QRIS GATEWAY (ADMIN EDITABLE)
+// ============================================================================
+
+export interface BankAccountConfig {
+  id: string;
+  label: string;         // e.g. 'REKENING UTAMA (BCA)'
+  bankName: string;      // e.g. 'Bank Central Asia (BCA)'
+  accountNumber: string; // e.g. '8820-123-999'
+  accountHolder: string; // e.g. 'PT be-ternak Agritech Indonesia'
+  isActive: boolean;
+}
+
+export interface QrisConfig {
+  label: string;         // e.g. 'QRIS DINAMIS MULTI-PAYMENT'
+  title: string;         // e.g. 'QRIS Nasional (NMID)'
+  merchantName: string;  // e.g. 'PT be-ternak Agritech Indonesia'
+  nmid: string;          // e.g. 'ID1020268899120'
+  supportedApps: string; // e.g. 'GoPay, OVO, ShopeePay, DANA, BCA Mobile'
+  qrisImageUrl: string;  // Data URL base64 gambar QRIS atau URL gambar
+  isActive: boolean;
+}
+
+export interface PaymentGatewaySettings {
+  bankAccounts: BankAccountConfig[];
+  qris: QrisConfig;
+  updatedAt: string;
+}
+
+
 
 
 
