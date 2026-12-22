@@ -312,19 +312,28 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // Handler Hapus Titik Pakan Manual
-  const handleDeleteFeed = (feedId: string) => {
-    if (!confirm('Apakah Anda yakin ingin menghapus data titik pakan ini dari peta?')) return;
+  // Handler Hapus Titik Pakan (permanen di localStorage & Supabase!)
+  const handleDeleteFeed = async (feedId: string) => {
+    if (!confirm('Apakah Anda yakin ingin menghapus data titik pakan ini dari database & peta?')) return;
+    setProcessingId(feedId);
     try {
+      const res = await fetch(`/api/feed-sources?id=${encodeURIComponent(feedId)}`, {
+        method: 'DELETE',
+      });
+      const json = await res.json().catch(() => ({}));
       deleteFeedSourceFromStorage(feedId);
-      setFeedSources([...loadFeedSourcesFromStorage()]);
+      setFeedSources((prev) => prev.filter((f) => f.id !== feedId));
       setNotification({
         type: 'info',
-        message: 'Titik pakan berhasil dihapus dari database spasial.',
+        message: json?.deletedFromSupabase
+          ? 'Titik pakan berhasil dihapus permanen dari Supabase & peta.'
+          : 'Titik pakan berhasil dihapus dari daftar lokal.',
       });
-      setTimeout(() => setNotification(null), 3000);
+      setTimeout(() => setNotification(null), 3500);
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : String(err));
+    } finally {
+      setProcessingId(null);
     }
   };
 
@@ -2089,11 +2098,11 @@ export default function AdminDashboardPage() {
                         </div>
 
                         {!feed.is_verified ? (
-                          <div className="grid grid-cols-2 gap-2 pt-1">
+                          <div className="flex items-center gap-1.5 pt-1">
                             <button
                               disabled={processingId === feed.id}
                               onClick={() => handleVerifyFeed(feed.id, true)}
-                              className="py-1.5 px-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-600/30 flex items-center justify-center gap-1 transition-all"
+                              className="flex-1 py-1.5 px-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-600/30 flex items-center justify-center gap-1 transition-all cursor-pointer"
                             >
                               <Check className="w-3.5 h-3.5" />
                               Verifikasi
@@ -2101,10 +2110,18 @@ export default function AdminDashboardPage() {
                             <button
                               disabled={processingId === feed.id}
                               onClick={() => handleVerifyFeed(feed.id, false)}
-                              className="py-1.5 px-2 rounded-xl text-xs font-semibold bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 border border-rose-800/60 flex items-center justify-center gap-1 transition-all"
+                              className="py-1.5 px-2.5 rounded-xl text-xs font-semibold bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 border border-rose-800/60 flex items-center justify-center gap-1 transition-all cursor-pointer"
                             >
                               <X className="w-3.5 h-3.5" />
                               Tolak
+                            </button>
+                            <button
+                              disabled={processingId === feed.id}
+                              onClick={() => handleDeleteFeed(feed.id)}
+                              title="Hapus titik pakan dari Supabase & peta"
+                              className="p-1.5 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-800/60 text-slate-400 hover:text-rose-400 hover:border-rose-800/60 transition-all cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
                             </button>
                           </div>
                         ) : (

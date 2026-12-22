@@ -294,7 +294,7 @@ export default function PemasokDashboardPage() {
       lng: currentUser.lng || 113.018,
       contact_info: `${currentUser.name} (${currentUser.phone}) - ${currentUser.business_name}`,
       is_verified: false, // Selalu false agar diaudit & diverifikasi Admin terlebih dahulu
-      source_type: 'pengajuan_pemasok',
+      source_type: 'komunitas',
       last_verified_at: null,
       created_at: new Date().toISOString(),
     };

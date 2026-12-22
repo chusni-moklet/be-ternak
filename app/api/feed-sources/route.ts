@@ -125,8 +125,18 @@ export async function POST(req: NextRequest) {
     const verifiedBool = Boolean(is_verified);
     const verifiedAt = verifiedBool ? new Date().toISOString() : null;
 
+    const ALLOWED_SOURCE_TYPES = new Set([
+      'survey_lapangan',
+      'google_places',
+      'komunitas',
+      'osm_data',
+      'data_pemerintah',
+    ]);
+    const dbSourceType = ALLOWED_SOURCE_TYPES.has(source_type) ? source_type : 'komunitas';
+
     let newSource: FeedSource;
     let savedToSupabase = false;
+    let supabaseError: string | undefined;
 
     if (isSupabaseConfigured && supabaseAdmin) {
       try {
@@ -147,7 +157,7 @@ export async function POST(req: NextRequest) {
               contact_info,
               region_id: region_id || null,
               is_verified: verifiedBool,
-              source_type,
+              source_type: dbSourceType,
               last_verified_at: verifiedAt,
             },
           ])
@@ -173,10 +183,12 @@ export async function POST(req: NextRequest) {
           };
           savedToSupabase = true;
         } else {
-          console.warn('[PetaPakan AI] Gagal menyimpan ke Supabase, fallback simpan in-memory:', error);
+          supabaseError = error?.message;
+          console.error('[PetaPakan AI] Gagal menyimpan ke Supabase:', error);
         }
       } catch (dbErr) {
-        console.warn('[PetaPakan AI] Error saat menyimpan ke Supabase:', dbErr);
+        supabaseError = dbErr instanceof Error ? dbErr.message : String(dbErr);
+        console.error('[PetaPakan AI] Error saat menyimpan ke Supabase:', dbErr);
       }
     }
 
@@ -205,9 +217,12 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: 'Titik pakan alternatif berhasil ditambahkan!',
+      message: savedToSupabase
+        ? 'Titik pakan berhasil disimpan ke Supabase & masuk antrean Admin!'
+        : 'Titik pakan disimpan sementara di server.',
       data: newSource!,
       savedToSupabase,
+      ...(supabaseError ? { supabaseError } : {}),
     }, { status: 201 });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Terjadi kesalahan saat menambahkan titik pakan.';
@@ -274,6 +289,64 @@ export async function PATCH(req: NextRequest) {
     });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Gagal memperbarui status verifikasi.';
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const { searchParams } = new URL(req.url);
+    let id = searchParams.get('id');
+
+    if (!id) {
+      try {
+        const body = await req.json();
+        id = body?.id;
+      } catch {
+        // ignore empty body
+      }
+    }
+
+    if (!id || typeof id !== 'string') {
+      return NextResponse.json({ error: 'ID titik pakan wajib disertakan.' }, { status: 400 });
+    }
+
+    let deletedFromSupabase = false;
+    let supabaseError: string | undefined;
+
+    if (isSupabaseConfigured && supabaseAdmin) {
+      try {
+        const { error } = await supabaseAdmin
+          .from('feed_sources')
+          .delete()
+          .eq('id', id);
+
+        if (!error) {
+          deletedFromSupabase = true;
+        } else {
+          supabaseError = error.message;
+          console.error('[PetaPakan AI] Gagal menghapus feed_sources di Supabase:', error);
+        }
+      } catch (dbErr) {
+        supabaseError = dbErr instanceof Error ? dbErr.message : String(dbErr);
+        console.error('[PetaPakan AI] Error saat menghapus di Supabase:', dbErr);
+      }
+    }
+
+    // Hapus juga dari in-memory cache
+    const idx = inMemoryFeedSources.findIndex((item) => item.id === id);
+    if (idx !== -1) {
+      inMemoryFeedSources.splice(idx, 1);
+    }
+
+    return NextResponse.json({
+      success: true,
+      id,
+      deletedFromSupabase,
+      ...(supabaseError ? { supabaseError } : {}),
+    });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Gagal menghapus titik pakan.';
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
