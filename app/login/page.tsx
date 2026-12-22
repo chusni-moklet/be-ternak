@@ -79,6 +79,7 @@ function LoginRegisterContent() {
   const [regLivestockType, setRegLivestockType] = useState<LivestockType>('Ayam Petelur (Layer)');
   // Pemasok specifics
   const [regSupplyCapacity, setRegSupplyCapacity] = useState('25');
+  const [regSupplyUnit, setRegSupplyUnit] = useState<'kg' | 'kwintal' | 'ton'>('ton');
   const [regFeedMaterials, setRegFeedMaterials] = useState('Dedak Padi Halus & Ampas Tahu');
 
   // Sinkronisasi data pengguna dari Cloud Database (Supabase) saat membuka halaman login
@@ -297,6 +298,14 @@ function LoginRegisterContent() {
         }
       }
 
+      const rawSupply = Number(regSupplyCapacity) || 0;
+      const supplyInTon =
+        regSupplyUnit === 'kg'
+          ? rawSupply / 1000
+          : regSupplyUnit === 'kwintal'
+          ? rawSupply / 10
+          : rawSupply;
+
       const newUser = registerUser({
         name: regName,
         email: regEmail,
@@ -309,7 +318,7 @@ function LoginRegisterContent() {
         lng: finalLng ?? undefined,
         poultry_capacity: registerRole === 'peternak' ? Number(regCapacity) || 1000 : undefined,
         livestock_types: registerRole === 'peternak' ? [regLivestockType] : undefined,
-        supply_capacity_ton_month: registerRole === 'pemilik_pakan' ? Number(regSupplyCapacity) || 10 : undefined,
+        supply_capacity_ton_month: registerRole === 'pemilik_pakan' ? Number(supplyInTon.toFixed(3)) || 0.1 : undefined,
         feed_materials: registerRole === 'pemilik_pakan' ? regFeedMaterials.split(',').map((s) => s.trim()) : undefined,
       });
 
@@ -806,15 +815,42 @@ function LoginRegisterContent() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-2.5 rounded-2xl bg-emerald-950/20 border border-emerald-500/30">
                   <div>
                     <label className="text-[11px] font-semibold text-emerald-300 block mb-1">
-                      Kapasitas Suplai Pakan (Ton / Bulan):
+                      Kapasitas Suplai Pakan (/ Bulan):
                     </label>
-                    <input
-                      type="number"
-                      required
-                      value={regSupplyCapacity}
-                      onChange={(e) => setRegSupplyCapacity(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500"
-                    />
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        required
+                        value={regSupplyCapacity}
+                        onChange={(e) => setRegSupplyCapacity(e.target.value)}
+                        className="w-full min-w-0 bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500"
+                      />
+                      <select
+                        value={regSupplyUnit}
+                        onChange={(e) => setRegSupplyUnit(e.target.value as 'kg' | 'kwintal' | 'ton')}
+                        aria-label="Satuan kapasitas suplai pakan per bulan"
+                        className="shrink-0 bg-slate-900 border border-emerald-700/70 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-emerald-300 focus:outline-none focus:border-emerald-500 cursor-pointer"
+                      >
+                        <option value="kg">Kg / Bln</option>
+                        <option value="kwintal">Kwintal / Bln</option>
+                        <option value="ton">Ton / Bln</option>
+                      </select>
+                    </div>
+                    {regSupplyUnit !== 'ton' && Number(regSupplyCapacity) > 0 && (
+                      <p className="text-[10px] text-slate-400 mt-1">
+                        Setara{' '}
+                        <span className="text-emerald-300 font-semibold">
+                          {(
+                            regSupplyUnit === 'kg'
+                              ? Number(regSupplyCapacity) / 1000
+                              : Number(regSupplyCapacity) / 10
+                          ).toLocaleString('id-ID', { maximumFractionDigits: 3 })}{' '}
+                          Ton / Bulan
+                        </span>
+                      </p>
+                    )}
                   </div>
 
                   <div>
