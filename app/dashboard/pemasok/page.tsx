@@ -253,12 +253,19 @@ export default function PemasokDashboardPage() {
 
   // Sinkronisasi otomatis jika data pakan diverifikasi atau diubah oleh admin di tab lain
   useEffect(() => {
+    const currentUserId = currentUser?.id;
+    if (!currentUserId) return;
+
     const handleSync = () => {
-      if (currentUser) {
-        setProducts(loadProductsForSupplier(currentUser.id));
-        const loadedUsers = loadUsersFromStorage();
-        const updated = loadedUsers.find((u) => u.id === currentUser.id);
-        if (updated) setCurrentUser(updated);
+      setProducts(loadProductsForSupplier(currentUserId));
+      const loadedUsers = loadUsersFromStorage();
+      const updated = loadedUsers.find((u) => u.id === currentUserId);
+      if (updated) {
+        setCurrentUser((prev) => {
+          if (!prev) return updated;
+          if (JSON.stringify(prev) === JSON.stringify(updated)) return prev;
+          return updated;
+        });
       }
     };
     window.addEventListener('storage', handleSync);
@@ -267,7 +274,7 @@ export default function PemasokDashboardPage() {
       window.removeEventListener('storage', handleSync);
       window.removeEventListener('focus', handleSync);
     };
-  }, [currentUser]);
+  }, [currentUser?.id]);
 
   // Submit pembayaran langganan
   const handleSubmitPayment = (e: React.FormEvent) => {

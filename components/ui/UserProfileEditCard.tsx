@@ -84,12 +84,18 @@ export default function UserProfileEditCard({
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [isDetectingGps, setIsDetectingGps] = useState(false);
   const addressRef = useRef<HTMLDivElement>(null);
+  const lastLoadedUserIdRef = useRef<string>(user.id);
 
   // Save state
   const [isSaving, setIsSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   useEffect(() => {
+    // Hanya reset field form saat berganti akun (user.id berubah),
+    // agar ketikan user tidak hilang ketika parent re-render atau sinkronisasi fokus tab berjalan.
+    if (lastLoadedUserIdRef.current === user.id) return;
+    lastLoadedUserIdRef.current = user.id;
+
     const parsed = splitAddress(user.location_address || '');
     setName(user.name || '');
     setPhone(user.phone || '');
