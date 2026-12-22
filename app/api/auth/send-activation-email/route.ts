@@ -48,36 +48,47 @@ export async function POST(req: NextRequest) {
 
     const smtpHost = process.env.SMTP_HOST || 'smtp.gmail.com';
     const smtpPort = Number(process.env.SMTP_PORT) || 465;
-    const smtpSecure = process.env.SMTP_SECURE !== 'false';
-    const smtpUser = process.env.SMTP_USER;
-    const smtpPass = process.env.SMTP_PASS;
-    const resendApiKey = process.env.RESEND_API_KEY;
-    const emailFrom = process.env.EMAIL_FROM || (smtpUser ? `"be-ternak Platform" <${smtpUser}>` : '"be-ternak Platform" <admin@be-ternak.id>');
+    const smtpSecure = process.env.SMTP_SECURE
+      ? process.env.SMTP_SECURE.toLowerCase() === 'true'
+      : smtpPort === 465;
+    const smtpUser = process.env.SMTP_USER?.trim();
+    const smtpPass = process.env.SMTP_PASS?.replace(/\s+/g, '');
+    const resendApiKey = process.env.RESEND_API_KEY?.trim();
+    const emailFrom =
+      process.env.EMAIL_FROM ||
+      (smtpUser ? `"be-ternak Platform" <${smtpUser}>` : '"be-ternak Platform" <admin@be-ternak.id>');
 
     // 1. Coba kirim via Resend API jika API Key tersedia
     if (resendApiKey) {
-      const resendRes = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${resendApiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          from: emailFrom,
-          to: [to],
-          subject: `[be-ternak] Aktivasi Akun Resmi: ${businessName || name}`,
-          html: generateActivationEmailHtml(name, businessName, activationUrl),
-        }),
-      });
-
-      if (resendRes.ok) {
-        const data = await resendRes.json();
-        return NextResponse.json({
-          success: true,
-          provider: 'resend',
-          message: `Email aktivasi berhasil dikirim via Resend ke ${to}`,
-          id: data.id,
+      try {
+        const resendRes = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${resendApiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            from: emailFrom,
+            to: [to],
+            subject: `[be-ternak] Aktivasi Akun Resmi: ${businessName || name}`,
+            html: generateActivationEmailHtml(name, businessName, activationUrl),
+          }),
         });
+
+        if (resendRes.ok) {
+          const data = await resendRes.json();
+          return NextResponse.json({
+            success: true,
+            provider: 'resend',
+            message: `Email aktivasi berhasil dikirim via Resend ke ${to}`,
+            id: data.id,
+          });
+        } else {
+          const errText = await resendRes.text();
+          console.warn('[send-activation-email] Resend failed, falling back to SMTP:', errText);
+        }
+      } catch (resendErr) {
+        console.warn('[send-activation-email] Resend exception, falling back to SMTP:', resendErr);
       }
     }
 
@@ -91,6 +102,8 @@ export async function POST(req: NextRequest) {
           user: smtpUser,
           pass: smtpPass,
         },
+        connectionTimeout: 10000,
+        greetingTimeout: 10000,
       });
 
       const info = await transporter.sendMail({
