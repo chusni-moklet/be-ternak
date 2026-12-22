@@ -29,7 +29,7 @@ function ensureDataDir(): boolean {
       fs.mkdirSync(DATA_DIR, { recursive: true });
     }
     return true;
-  } catch (err) {
+  } catch {
     // Di lingkungan read-only seperti /var/task, jangan crash
     return false;
   }
@@ -45,7 +45,7 @@ export function loadUsersFromServer(): UserProfile[] {
         return parsed;
       }
     }
-  } catch (err) {
+  } catch {
     // Silently fallback to in-memory / INITIAL_USERS
   }
   return inMemoryUsers.length > 0 ? inMemoryUsers : [...INITIAL_USERS];
@@ -57,7 +57,7 @@ export function saveUsersToServer(users: UserProfile[]): void {
     if (ensureDataDir()) {
       fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2), 'utf-8');
     }
-  } catch (err) {
+  } catch {
     // In-memory array sudah tersimpan, tidak crash jika file write gagal
   }
 }
@@ -245,18 +245,21 @@ export async function activateUserOnServer(
         .eq('email', cleanEmail)
         .limit(1);
       if (data && data.length > 0) {
-        const found = data[0] as any;
+        const found = data[0] as Partial<UserProfile> & { id?: string; email: string };
         const mappedUser: UserProfile = {
           ...found,
           id: found.id || `usr-${Date.now()}`,
           name: found.name || 'Pengguna be-ternak',
+          phone: found.phone || '',
           email: found.email,
           role: found.role || 'peternak',
-          business_name: found.business_name || found.name,
+          business_name: found.business_name || found.name || 'Usaha be-ternak',
           location_address: found.location_address || '',
           lat: found.lat ?? -8.1283,
           lng: found.lng ?? 112.2181,
           subscription_status: found.subscription_status || 'pending_verification',
+          subscription_plan: found.subscription_plan || 'free',
+          subscription_paid_amount: Number(found.subscription_paid_amount) || 0,
           is_verified: Boolean(found.is_verified),
           admin_verified: Boolean(found.is_verified || found.subscription_status === 'active' || true),
           created_at: found.created_at || new Date().toISOString(),

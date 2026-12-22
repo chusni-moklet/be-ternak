@@ -3,7 +3,6 @@ import {
   DailyRecordingLog,
   CreateKandangPayload,
   CreateRecordingPayload,
-  KandangHouseType,
 } from './types';
 
 export const STORAGE_KEY_KANDANG = 'be_ternak_kandang_units_v2';

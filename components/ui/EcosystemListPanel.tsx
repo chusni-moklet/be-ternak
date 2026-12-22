@@ -4,26 +4,15 @@ import React, { useState } from 'react';
 import {
   MapLocation,
   MapLocationType,
-  LocalFeedZoneType,
 } from '@/lib/types';
-import {
-  getEcosystemTypeColor,
-  createEcosystemWhatsAppLink,
-} from '@/lib/ecosystem-mock-data';
+import { getEcosystemTypeColor } from '@/lib/ecosystem-mock-data';
 import { formatRupiah } from '@/lib/utils';
 import {
   Search,
   MapPin,
   ShieldCheck,
   AlertCircle,
-  Phone,
-  Calculator,
-  Egg,
-  Store,
-  Sprout,
-  Truck,
   PlusCircle,
-  Sparkles,
   ChevronRight,
   Navigation,
 } from 'lucide-react';
@@ -83,7 +72,7 @@ export default function EcosystemListPanel({
           <button
             key={tab.id}
             type="button"
-            onClick={() => setFilterType(tab.id as any)}
+            onClick={() => setFilterType(tab.id as MapLocationType | 'all')}
             className={`px-3 py-1 rounded-full whitespace-nowrap font-bold transition-all cursor-pointer border ${
               filterType === tab.id
                 ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-md shadow-emerald-500/20'
