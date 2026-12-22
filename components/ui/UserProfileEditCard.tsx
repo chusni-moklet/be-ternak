@@ -370,10 +370,10 @@ export default function UserProfileEditCard({
         </div>
       </div>
 
-      {/* Detail Alamat Lengkap (RT/RW, Jalan, Dusun, Patokan) */}
+      {/* Detail Alamat Pelengkap (RT/RW, Jalan, Dusun, Patokan) */}
       <div>
         <label className="text-xs font-semibold text-slate-300 block mb-1.5">
-          Alamat Detail (Jalan / Dusun / RT-RW / Patokan — Tampil di Peta Interaktif):
+          Alamat Detail / Pelengkap (Jalan / Dusun / RT-RW / Patokan):
         </label>
         <div className="relative">
           <MapPin className="w-4 h-4 absolute left-3 top-2.5 text-emerald-400" />
@@ -386,7 +386,7 @@ export default function UserProfileEditCard({
           />
         </div>
         <p className="text-[11px] text-slate-400 mt-1">
-          Isi detail lokasi spesifik seperti nama dusun, jalan, RT/RW, atau nomor rumah agar pembeli mudah menemukan titik Anda.
+          Hanya sebagai informasi alamat pelengkap (tidak mengubah titik koordinat maupun pratinjau wilayah peta).
         </p>
       </div>
 
@@ -442,10 +442,18 @@ export default function UserProfileEditCard({
           </p>
         )}
 
-        {(addressDetail.trim() || address.trim()) && (
-          <div className="mt-2 p-2.5 rounded-xl bg-emerald-950/30 border border-emerald-500/25 text-[11px] text-slate-300">
-            <span className="text-emerald-400 font-semibold">Pratinjau di Peta: </span>
-            <span>{combineAddress(addressDetail, address)}</span>
+        {address.trim() && (
+          <div className="mt-2 p-2.5 rounded-xl bg-emerald-950/30 border border-emerald-500/25 text-[11px] text-slate-300 space-y-1">
+            <div>
+              <span className="text-emerald-400 font-semibold">Pratinjau di Peta: </span>
+              <span>{address.trim()}</span>
+            </div>
+            {addressDetail.trim() && (
+              <div className="text-slate-400">
+                <span className="text-slate-300 font-semibold">Alamat Pelengkap: </span>
+                <span>{addressDetail.trim()}</span>
+              </div>
+            )}
           </div>
         )}
 
