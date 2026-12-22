@@ -21,6 +21,7 @@ import {
 } from '@/lib/subscription-store';
 import UnverifiedAccountNotice from '@/components/ui/UnverifiedAccountNotice';
 import PaymentDestinationBox from '@/components/ui/PaymentDestinationBox';
+import UserProfileEditCard from '@/components/ui/UserProfileEditCard';
 import AviroHeroRouteCard from '@/components/ui/AviroHeroRouteCard';
 import AviroStatCard from '@/components/ui/AviroStatCard';
 import { INITIAL_FEED_SOURCES } from '@/lib/mock-data';
@@ -45,9 +46,10 @@ import {
   Calculator,
   ScanEye,
   ClipboardList,
+  UserCog,
 } from 'lucide-react';
 
-type PeternakTab = 'overview' | 'recipes' | 'nearby_feeds' | 'subscription' | 'verification_status';
+type PeternakTab = 'overview' | 'recipes' | 'nearby_feeds' | 'subscription' | 'verification_status' | 'profile';
 
 export default function PeternakDashboardPage() {
   const [users, setUsers] = useState<UserProfile[]>([]);
@@ -290,6 +292,13 @@ export default function PeternakDashboardPage() {
           badgeColor: currentUser.is_verified
             ? 'bg-emerald-500/20 text-emerald-300'
             : 'bg-amber-500/20 text-amber-300',
+        },
+        {
+          id: 'profile',
+          label: 'Profil & Alamat Usaha',
+          icon: UserCog,
+          badge: 'Edit',
+          badgeColor: 'bg-slate-800 text-teal-300 border border-teal-500/20',
         },
       ],
     },
@@ -598,6 +607,7 @@ export default function PeternakDashboardPage() {
                 {activeTab === 'nearby_feeds' && 'Pemasok Bahan Pakan Terdekat (Radius 15 km)'}
                 {activeTab === 'subscription' && 'Keanggotaan & Pembayaran Biaya Langganan'}
                 {activeTab === 'verification_status' && 'Status Validasi & Sertifikasi Peternak'}
+                {activeTab === 'profile' && 'Profil & Alamat Lengkap Kandang'}
               </h1>
             </div>
 
@@ -972,6 +982,16 @@ export default function PeternakDashboardPage() {
                 </div>
               </div>
             </div>
+          )}
+
+          {/* =============================================================== */}
+          {/* TAB: PROFILE (EDIT DATA & ALAMAT LENGKAP TAMPIL DI PETA)        */}
+          {/* =============================================================== */}
+          {activeTab === 'profile' && currentUser && (
+            <UserProfileEditCard
+              user={currentUser}
+              onUpdated={(updated) => setCurrentUser(updated)}
+            />
           )}
 
           {/* =============================================================== */}

@@ -21,6 +21,7 @@ import {
   MapLocation,
   MapLocationType,
   LocalFeedZoneType,
+  UserProfile,
 } from '@/lib/types';
 import { INITIAL_REGIONS, INITIAL_FEED_SOURCES, calculateHaversineDistance } from '@/lib/mock-data';
 import { INITIAL_ECOSYSTEM_LOCATIONS } from '@/lib/ecosystem-mock-data';
@@ -52,8 +53,9 @@ export default function PetaEkosistemPage() {
   const [selectedLocation, setSelectedLocation] = useState<MapLocation | null>(null);
   const [isAddLocationModalOpen, setIsAddLocationModalOpen] = useState<boolean>(false);
 
-  // Feeds state (legacy feed sources)
+  // Feeds state (legacy feed sources) + registered users (for full addresses on map popups)
   const [feedSources, setFeedSources] = useState<FeedSource[]>([]);
+  const [registeredUsers, setRegisteredUsers] = useState<UserProfile[]>([]);
   const [selectedFeedId, setSelectedFeedId] = useState<string | null>(null);
 
   // AI & Analysis state
@@ -106,6 +108,16 @@ export default function PetaEkosistemPage() {
     }
 
     loadRegions();
+
+    // Load registered users to display full business address on map markers
+    fetch('/api/users', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((json) => {
+        if (json?.success && Array.isArray(json.data)) {
+          setRegisteredUsers(json.data);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   // Load Ecosystem Locations from API
@@ -156,11 +168,30 @@ export default function PetaEkosistemPage() {
     refreshFeeds();
   }, [center, radiusKm]);
 
-  // Gabungkan titik ekosistem (/api/map-locations) + titik pakan real (/api/feed-sources) agar keduanya tampil di peta!
+  // Gabungkan titik ekosistem (/api/map-locations) + titik pakan real (/api/feed-sources) + alamat lengkap user!
   const allMapLocations = useMemo<MapLocation[]>(() => {
     const mappedFeeds: MapLocation[] = feedSources.map((feed) => {
       const rawPhone = feed.contact_info?.match(/(\+?62|0)8[0-9\-\s]{7,13}/)?.[0] || '';
       const cleanWa = rawPhone.replace(/[^0-9]/g, '').replace(/^0/, '62');
+      const normalizedPhone = rawPhone.replace(/[^0-9]/g, '');
+      const contactLower = (feed.contact_info || '').toLowerCase();
+
+      // Cocokkan pemilik pakan dengan data user terdaftar untuk menampilkan ALAMAT LENGKAP!
+      const owner = registeredUsers.find((u) => {
+        if (feed.supplier_id && u.id === feed.supplier_id) return true;
+        const uPhone = (u.phone || '').replace(/[^0-9]/g, '');
+        if (normalizedPhone && uPhone && (normalizedPhone === uPhone || uPhone.endsWith(normalizedPhone.slice(-8)))) {
+          return true;
+        }
+        if (u.business_name && contactLower.includes(u.business_name.toLowerCase())) return true;
+        return false;
+      });
+
+      const fullAddress = owner?.location_address?.trim();
+      const addressSummary = fullAddress
+        ? `${fullAddress}${feed.contact_info ? ` • ${feed.contact_info}` : ''}`
+        : feed.contact_info || 'Titik Pakan Alternatif Terdaftar';
+
       const zone =
         feed.category === 'Limbah Agroindustri'
           ? 'agroindustri'
@@ -176,10 +207,10 @@ export default function PetaEkosistemPage() {
         latitude: feed.lat,
         longitude: feed.lng,
         radius_meters: 1500,
-        address_summary: feed.contact_info || 'Titik Pakan Alternatif Terdaftar',
+        address_summary: addressSummary,
         district: '',
         city: '',
-        whatsapp_number: cleanWa || undefined,
+        whatsapp_number: cleanWa || (owner?.phone || '').replace(/[^0-9]/g, '').replace(/^0/, '62') || undefined,
         is_verified: Boolean(feed.is_verified),
         is_active: true,
         metadata: {
@@ -192,7 +223,7 @@ export default function PetaEkosistemPage() {
               main_nutrient: feed.category,
               max_inclusion_pct: 15,
               seasonality: 'sepanjang_tahun',
-              technical_note: `Ketersediaan: ${feed.availability_status || 'Tersedia'}. ${feed.contact_info || ''}`,
+              technical_note: `${fullAddress ? `Alamat: ${fullAddress}. ` : ''}Ketersediaan: ${feed.availability_status || 'Tersedia'}. ${feed.contact_info || ''}`,
             },
           ],
         },
@@ -211,7 +242,7 @@ export default function PetaEkosistemPage() {
       if (!dup) combined.push(mf);
     });
     return combined;
-  }, [ecosystemLocations, feedSources]);
+  }, [ecosystemLocations, feedSources, registeredUsers]);
 
   // Filtered Ecosystem Locations based on active layer chips & sub-filters
   const filteredEcosystemLocations = useMemo(() => {

@@ -23,6 +23,7 @@ import {
 } from '@/lib/subscription-store';
 import UnverifiedAccountNotice from '@/components/ui/UnverifiedAccountNotice';
 import PaymentDestinationBox from '@/components/ui/PaymentDestinationBox';
+import UserProfileEditCard from '@/components/ui/UserProfileEditCard';
 import {
   CheckCircle2,
   CreditCard,
@@ -39,9 +40,10 @@ import {
   ExternalLink,
   Users,
   Clock,
+  UserCog,
 } from 'lucide-react';
 
-type PemasokTab = 'catalog' | 'stats' | 'subscription' | 'verification_status';
+type PemasokTab = 'catalog' | 'stats' | 'subscription' | 'verification_status' | 'profile';
 
 interface SupplierFeedItem {
   id: string;
@@ -419,6 +421,13 @@ export default function PemasokDashboardPage() {
             ? 'bg-emerald-500/20 text-emerald-300'
             : 'bg-amber-500/20 text-amber-300',
         },
+        {
+          id: 'profile',
+          label: 'Profil & Alamat Usaha',
+          icon: UserCog,
+          badge: 'Edit',
+          badgeColor: 'bg-slate-800 text-emerald-300 border border-emerald-500/20',
+        },
       ],
     },
   ];
@@ -684,6 +693,7 @@ export default function PemasokDashboardPage() {
                 {activeTab === 'stats' && 'Statistik Kunjungan Peta & Pesanan WhatsApp'}
                 {activeTab === 'subscription' && 'Langganan Mitra Pemasok Terverifikasi'}
                 {activeTab === 'verification_status' && 'Panduan Lencana Verifikasi Centang Hijau'}
+                {activeTab === 'profile' && 'Profil & Alamat Lengkap Usaha'}
               </h1>
             </div>
 
@@ -941,6 +951,19 @@ export default function PemasokDashboardPage() {
                 </div>
               </div>
             </div>
+          )}
+
+          {/* =============================================================== */}
+          {/* TAB: PROFILE (EDIT DATA & ALAMAT LENGKAP TAMPIL DI PETA)        */}
+          {/* =============================================================== */}
+          {activeTab === 'profile' && (
+            <UserProfileEditCard
+              user={currentUser}
+              onUpdated={(updated) => {
+                setCurrentUser(updated);
+                setProducts(loadProductsForSupplier(updated.id));
+              }}
+            />
           )}
 
           {/* =============================================================== */}
