@@ -341,20 +341,24 @@ function LoginRegisterContent() {
     <div className="min-h-screen bg-[#060d0a] text-slate-100 flex flex-col font-sans">
       <Navbar currentRegionName="Autentikasi Akun" hideNavLinks={true} />
 
-      <main className="flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8 relative overflow-hidden">
+      <main className="flex-1 flex items-center justify-center px-3 py-4 sm:p-5 relative overflow-hidden">
         {/* Subtle background glow */}
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="w-full max-w-xl bg-[#0a1410]/90 backdrop-blur-xl border border-emerald-950/80 rounded-3xl p-6 sm:p-8 shadow-2xl relative z-10 space-y-6">
+        <div
+          className={`w-full ${
+            mode === 'register' ? 'max-w-3xl' : 'max-w-md'
+          } bg-[#0a1410]/90 backdrop-blur-xl border border-emerald-950/80 rounded-3xl p-4 sm:p-6 shadow-2xl relative z-10 space-y-4 transition-all duration-300`}
+        >
           {/* Header Brand */}
-          <div className="text-center space-y-2">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 shadow-lg shadow-emerald-500/20 border border-emerald-400/40 text-white mb-1">
-              <Leaf className="w-6 h-6" />
+          <div className="text-center space-y-1">
+            <div className="inline-flex items-center justify-center w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 shadow-lg shadow-emerald-500/20 border border-emerald-400/40 text-white">
+              <Leaf className="w-5 h-5" />
             </div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+            <h1 className="text-lg sm:text-xl font-extrabold text-white tracking-tight">
               be-<span className="text-emerald-400">ternak</span> Authentication
             </h1>
-            <p className="text-xs sm:text-sm text-slate-400">
+            <p className="text-[11px] sm:text-xs text-slate-400">
               Satu portal terintegrasi untuk Peternak Unggas dan Pemilik Pakan Alternatif
             </p>
           </div>
@@ -489,296 +493,287 @@ function LoginRegisterContent() {
           {/* FORM: REGISTER                                                  */}
           {/* =============================================================== */}
           {mode === 'register' && (
-            <form onSubmit={handleRegisterSubmit} className="space-y-4">
+            <form onSubmit={handleRegisterSubmit} className="space-y-3">
               {/* Role Selection */}
-              <div>
-                <label className="text-xs font-semibold text-slate-300 block mb-2">
-                  Daftar Sebagai Peran Usaha:
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
-                  <div
-                    onClick={() => setRegisterRole('peternak')}
-                    className={`p-3 rounded-2xl border cursor-pointer transition-all flex items-center gap-3 ${
-                      registerRole === 'peternak'
-                        ? 'bg-teal-950/40 border-teal-400 text-white shadow-md shadow-teal-500/10'
-                        : 'bg-slate-900/60 border-slate-800 text-slate-400 hover:border-slate-700'
-                    }`}
-                  >
-                    <div className="w-8 h-8 rounded-xl bg-teal-500/20 text-teal-300 flex items-center justify-center shrink-0">
-                      <Users className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-white">Peternak Unggas</p>
-                      <p className="text-[10px] text-slate-400 truncate">Layer, Broiler, Joper</p>
-                    </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div
+                  onClick={() => setRegisterRole('peternak')}
+                  className={`p-2.5 rounded-2xl border cursor-pointer transition-all flex items-center gap-2.5 ${
+                    registerRole === 'peternak'
+                      ? 'bg-teal-950/40 border-teal-400 text-white shadow-md shadow-teal-500/10'
+                      : 'bg-slate-900/60 border-slate-800 text-slate-400 hover:border-slate-700'
+                  }`}
+                >
+                  <div className="w-8 h-8 rounded-xl bg-teal-500/20 text-teal-300 flex items-center justify-center shrink-0">
+                    <Users className="w-4 h-4" />
                   </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-white">Peternak Unggas</p>
+                    <p className="text-[10px] text-slate-400 truncate">Layer, Broiler, Joper</p>
+                  </div>
+                </div>
 
-                  <div
-                    onClick={() => setRegisterRole('pemilik_pakan')}
-                    className={`p-3 rounded-2xl border cursor-pointer transition-all flex items-center gap-3 ${
-                      registerRole === 'pemilik_pakan'
-                        ? 'bg-emerald-950/40 border-emerald-400 text-white shadow-md shadow-emerald-500/10'
-                        : 'bg-slate-900/60 border-slate-800 text-slate-400 hover:border-slate-700'
-                    }`}
-                  >
-                    <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center shrink-0">
-                      <Store className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-white">Pemilik Pakan</p>
-                      <p className="text-[10px] text-slate-400 truncate">Pabrik Dedak, BSF, Ampas</p>
-                    </div>
+                <div
+                  onClick={() => setRegisterRole('pemilik_pakan')}
+                  className={`p-2.5 rounded-2xl border cursor-pointer transition-all flex items-center gap-2.5 ${
+                    registerRole === 'pemilik_pakan'
+                      ? 'bg-emerald-950/40 border-emerald-400 text-white shadow-md shadow-emerald-500/10'
+                      : 'bg-slate-900/60 border-slate-800 text-slate-400 hover:border-slate-700'
+                  }`}
+                >
+                  <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center shrink-0">
+                    <Store className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-white">Pemilik Pakan</p>
+                    <p className="text-[10px] text-slate-400 truncate">Pabrik Dedak, BSF, Ampas</p>
                   </div>
                 </div>
               </div>
 
-              {/* Data Pribadi & Kontak */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* Baris 1: Nama, WhatsApp, Email (3 kolom di desktop agar ringkas) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
                 <div>
-                  <label className="text-xs font-semibold text-slate-300 block mb-1">
+                  <label className="text-[11px] font-semibold text-slate-300 block mb-1">
                     Nama Lengkap Pemilik:
                   </label>
                   <div className="relative">
-                    <User className="w-4 h-4 absolute left-3 top-2.5 text-slate-500" />
+                    <User className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-500" />
                     <input
                       type="text"
                       required
-                      placeholder="Contoh: H. Ahmad Subari"
+                      placeholder="H. Ahmad Subari"
                       value={regName}
                       onChange={(e) => setRegName(e.target.value)}
-                      className="w-full bg-slate-900/90 border border-slate-700 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-slate-900/90 border border-slate-700 rounded-xl pl-8 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-slate-300 block mb-1">
+                  <label className="text-[11px] font-semibold text-slate-300 block mb-1">
                     Nomor WhatsApp / HP:
                   </label>
                   <div className="relative">
-                    <Phone className="w-4 h-4 absolute left-3 top-2.5 text-slate-500" />
+                    <Phone className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-500" />
                     <input
                       type="tel"
                       required
-                      placeholder="Contoh: 081234567890"
+                      placeholder="081234567890"
                       value={regPhone}
                       onChange={(e) => setRegPhone(e.target.value)}
-                      className="w-full bg-slate-900/90 border border-slate-700 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-slate-900/90 border border-slate-700 rounded-xl pl-8 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
                     />
                   </div>
                 </div>
-              </div>
 
-              {/* Email & Password */}
-              <div className="space-y-3">
-                <div>
-                  <label className="text-xs font-semibold text-slate-300 block mb-1">
+                <div className="sm:col-span-2 md:col-span-1">
+                  <label className="text-[11px] font-semibold text-slate-300 block mb-1">
                     Alamat Email:
                   </label>
                   <div className="relative">
-                    <Mail className="w-4 h-4 absolute left-3 top-2.5 text-slate-500" />
+                    <Mail className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-500" />
                     <input
                       type="email"
                       required
                       placeholder="nama@email.com"
                       value={regEmail}
                       onChange={(e) => setRegEmail(e.target.value)}
-                      className="w-full bg-slate-900/90 border border-slate-700 rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-slate-900/90 border border-slate-700 rounded-xl pl-8 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
                     />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-semibold text-slate-300 block mb-1">
-                      Kata Sandi:
-                    </label>
-                    <div className="relative">
-                      <Lock className="w-4 h-4 absolute left-3 top-2.5 text-slate-500" />
-                      <input
-                        type={showPassword ? 'text' : 'password'}
-                        required
-                        placeholder="Min. 6 karakter"
-                        value={regPassword}
-                        onChange={(e) => setRegPassword(e.target.value)}
-                        className="w-full bg-slate-900/90 border border-slate-700 rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-slate-300 block mb-1">
-                      Konfirmasi Sandi:
-                    </label>
-                    <div className="relative">
-                      <Lock className="w-4 h-4 absolute left-3 top-2.5 text-slate-500" />
-                      <input
-                        type={showPassword ? 'text' : 'password'}
-                        required
-                        placeholder="Ulangi kata sandi"
-                        value={regConfirmPassword}
-                        onChange={(e) => setRegConfirmPassword(e.target.value)}
-                        className="w-full bg-slate-900/90 border border-slate-700 rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
-                      />
-                    </div>
                   </div>
                 </div>
               </div>
 
-              {/* Data Usaha & Lokasi (Full-width tertata rapi untuk Desktop & Mobile) */}
-              <div className="space-y-3">
+              {/* Baris 2: Kata Sandi, Konfirmasi Sandi, Nama Usaha (3 kolom di desktop) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
                 <div>
-                  <label className="text-xs font-semibold text-slate-300 block mb-1">
-                    {registerRole === 'peternak' ? 'Nama Kandang / Farm:' : 'Nama Gudang / Usaha Pakan:'}
+                  <label className="text-[11px] font-semibold text-slate-300 block mb-1">
+                    Kata Sandi:
                   </label>
                   <div className="relative">
-                    <Building2 className="w-4 h-4 absolute left-3 top-2.5 text-slate-500" />
+                    <Lock className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-500" />
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      placeholder="Min. 6 karakter"
+                      value={regPassword}
+                      onChange={(e) => setRegPassword(e.target.value)}
+                      className="w-full bg-slate-900/90 border border-slate-700 rounded-xl pl-8 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-300 block mb-1">
+                    Konfirmasi Sandi:
+                  </label>
+                  <div className="relative">
+                    <Lock className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-500" />
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      placeholder="Ulangi kata sandi"
+                      value={regConfirmPassword}
+                      onChange={(e) => setRegConfirmPassword(e.target.value)}
+                      className="w-full bg-slate-900/90 border border-slate-700 rounded-xl pl-8 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="sm:col-span-2 md:col-span-1">
+                  <label className="text-[11px] font-semibold text-slate-300 block mb-1">
+                    {registerRole === 'peternak' ? 'Nama Kandang / Farm:' : 'Nama Gudang / Usaha:'}
+                  </label>
+                  <div className="relative">
+                    <Building2 className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-500" />
                     <input
                       type="text"
                       required
                       placeholder={
                         registerRole === 'peternak'
-                          ? 'Contoh: Berkah Makmur Layer Farm'
-                          : 'Contoh: UD Barokah Dedak Padi'
+                          ? 'Berkah Layer Farm'
+                          : 'UD Barokah Dedak'
                       }
                       value={regBusinessName}
                       onChange={(e) => setRegBusinessName(e.target.value)}
-                      className="w-full bg-slate-900/90 border border-slate-700 rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-slate-900/90 border border-slate-700 rounded-xl pl-8 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
                     />
                   </div>
                 </div>
+              </div>
 
-                <div ref={addressBoxRef} className="relative">
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <label className="text-xs font-semibold text-slate-300">
-                      Alamat Lengkap Usaha:
-                    </label>
+              {/* Baris 3: Alamat Lengkap Usaha Otomatis (Full Width dengan tombol GPS sejajar) */}
+              <div ref={addressBoxRef} className="relative">
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label className="text-[11px] font-semibold text-slate-300">
+                    Alamat Lengkap Usaha (Otomatis):
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleDetectRegisterGps}
+                    disabled={isDetectingGps}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-[10px] font-bold text-emerald-300 hover:text-emerald-200 whitespace-nowrap shrink-0 cursor-pointer transition-colors disabled:opacity-50"
+                  >
+                    {isDetectingGps ? (
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <Crosshair className="w-3 h-3" />
+                    )}
+                    <span>{isDetectingGps ? 'Mendeteksi...' : 'Deteksi GPS'}</span>
+                  </button>
+                </div>
+
+                <div className="relative">
+                  <MapPin className="w-3.5 h-3.5 absolute left-3 top-2.5 text-emerald-400" />
+                  <input
+                    type="text"
+                    required
+                    autoComplete="off"
+                    placeholder="Ketik desa, kecamatan, atau kota (misal: Kandangan, Krembung, Sidoarjo)..."
+                    value={regAddress}
+                    onFocus={() => setAddressDropdownOpen(true)}
+                    onChange={(e) => {
+                      setRegAddress(e.target.value);
+                      setRegLat(null);
+                      setRegLng(null);
+                      setAddressDropdownOpen(true);
+                    }}
+                    className="w-full bg-slate-900/90 border border-slate-700 rounded-xl pl-8 pr-8 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                  />
+                  {isSearchingAddress && (
+                    <Loader2 className="w-3.5 h-3.5 text-emerald-400 animate-spin absolute right-3 top-2.5" />
+                  )}
+                </div>
+
+                {regLat !== null && regLng !== null && (
+                  <p className="text-[10px] text-emerald-400 mt-1 flex items-center gap-1 font-medium">
+                    <CheckCircle2 className="w-3 h-3 shrink-0" />
+                    <span>
+                      Alamat terverifikasi spasial ({regLat.toFixed(4)}, {regLng.toFixed(4)})
+                    </span>
+                  </p>
+                )}
+
+                {/* Autocomplete Dropdown Data Alamat Indonesia */}
+                {addressDropdownOpen && (regAddress.trim().length >= 2 || INITIAL_REGIONS.length > 0) && (
+                  <div className="absolute left-0 right-0 mt-1.5 z-50 rounded-2xl bg-[#0a1612] border border-emerald-700/80 shadow-2xl shadow-black/90 max-h-52 overflow-y-auto p-1.5 space-y-1">
                     <button
                       type="button"
                       onClick={handleDetectRegisterGps}
                       disabled={isDetectingGps}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-[11px] font-bold text-emerald-300 hover:text-emerald-200 whitespace-nowrap shrink-0 cursor-pointer transition-colors disabled:opacity-50"
+                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl bg-emerald-950/60 hover:bg-emerald-900/70 border border-emerald-500/30 text-left text-xs text-emerald-300 font-semibold cursor-pointer transition-colors"
                     >
-                      {isDetectingGps ? (
-                        <Loader2 className="w-3 h-3 animate-spin" />
-                      ) : (
-                        <Crosshair className="w-3 h-3" />
-                      )}
-                      <span>{isDetectingGps ? 'Mendeteksi...' : 'Deteksi GPS'}</span>
+                      <Crosshair className={`w-3.5 h-3.5 shrink-0 ${isDetectingGps ? 'animate-spin' : ''}`} />
+                      <span>Gunakan Lokasi GPS Perangkat Saya (Otomatis)</span>
                     </button>
-                  </div>
 
-                  <div className="relative">
-                    <MapPin className="w-4 h-4 absolute left-3 top-2.5 text-emerald-400" />
-                    <input
-                      type="text"
-                      required
-                      autoComplete="off"
-                      placeholder="Ketik desa, kecamatan, atau kota (misal: Kandangan, Krembung, Sidoarjo)..."
-                      value={regAddress}
-                      onFocus={() => setAddressDropdownOpen(true)}
-                      onChange={(e) => {
-                        setRegAddress(e.target.value);
-                        setRegLat(null);
-                        setRegLng(null);
-                        setAddressDropdownOpen(true);
-                      }}
-                      className="w-full bg-slate-900/90 border border-slate-700 rounded-xl pl-9 pr-9 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
-                    />
-                    {isSearchingAddress && (
-                      <Loader2 className="w-3.5 h-3.5 text-emerald-400 animate-spin absolute right-3 top-3" />
+                    {regAddress.trim().length < 2 ? (
+                      <div className="space-y-0.5 pt-1">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-2 block">
+                          Wilayah Populer / Ketik Nama Kecamatan
+                        </span>
+                        {INITIAL_REGIONS.slice(0, 6).map((reg) => (
+                          <button
+                            key={reg.id}
+                            type="button"
+                            onClick={() => {
+                              setRegAddress(reg.name);
+                              setRegLat(reg.lat);
+                              setRegLng(reg.lng);
+                              setAddressDropdownOpen(false);
+                            }}
+                            className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-left text-xs text-slate-200 hover:bg-emerald-950/70 cursor-pointer"
+                          >
+                            <span className="truncate">{reg.name}</span>
+                            <span className="text-[10px] text-slate-500 shrink-0">{reg.island}</span>
+                          </button>
+                        ))}
+                      </div>
+                    ) : isSearchingAddress ? (
+                      <div className="py-4 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-400" />
+                        <span>Mencari data alamat Indonesia...</span>
+                      </div>
+                    ) : addressSuggestions.length > 0 ? (
+                      <div className="space-y-0.5 pt-1">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400/80 px-2 block">
+                          Pilih Data Alamat Resmi
+                        </span>
+                        {addressSuggestions.map((item) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                              setRegAddress(item.name);
+                              setRegLat(item.lat);
+                              setRegLng(item.lng);
+                              setAddressDropdownOpen(false);
+                            }}
+                            className="w-full flex items-start gap-2 px-2.5 py-2 rounded-xl text-left hover:bg-emerald-950/70 transition-colors cursor-pointer"
+                          >
+                            <Search className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-white truncate">{item.name}</p>
+                              <p className="text-[10px] text-slate-400 truncate">{item.sublabel}</p>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="py-3 px-2 text-center text-[11px] text-slate-400">
+                        Alamat tidak ditemukan di pencarian otomatis. Anda tetap bisa melanjutkannya atau coba kata kunci kecamatan/kabupaten terdekat.
+                      </div>
                     )}
                   </div>
-
-                  {regLat !== null && regLng !== null && (
-                    <p className="text-[10px] text-emerald-400 mt-1 flex items-center gap-1 font-medium">
-                      <CheckCircle2 className="w-3 h-3 shrink-0" />
-                      <span>
-                        Alamat terverifikasi spasial ({regLat.toFixed(4)}, {regLng.toFixed(4)})
-                      </span>
-                    </p>
-                  )}
-
-                  {/* Autocomplete Dropdown Data Alamat Indonesia */}
-                  {addressDropdownOpen && (regAddress.trim().length >= 2 || INITIAL_REGIONS.length > 0) && (
-                    <div className="absolute left-0 right-0 mt-1.5 z-50 rounded-2xl bg-[#0a1612] border border-emerald-700/80 shadow-2xl shadow-black/90 max-h-60 overflow-y-auto p-1.5 space-y-1">
-                      <button
-                        type="button"
-                        onClick={handleDetectRegisterGps}
-                        disabled={isDetectingGps}
-                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl bg-emerald-950/60 hover:bg-emerald-900/70 border border-emerald-500/30 text-left text-xs text-emerald-300 font-semibold cursor-pointer transition-colors"
-                      >
-                        <Crosshair className={`w-3.5 h-3.5 shrink-0 ${isDetectingGps ? 'animate-spin' : ''}`} />
-                        <span>Gunakan Lokasi GPS Perangkat Saya (Otomatis)</span>
-                      </button>
-
-                      {regAddress.trim().length < 2 ? (
-                        <div className="space-y-0.5 pt-1">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-2 block">
-                            Wilayah Populer / Ketik Nama Kecamatan
-                          </span>
-                          {INITIAL_REGIONS.slice(0, 6).map((reg) => (
-                            <button
-                              key={reg.id}
-                              type="button"
-                              onClick={() => {
-                                setRegAddress(reg.name);
-                                setRegLat(reg.lat);
-                                setRegLng(reg.lng);
-                                setAddressDropdownOpen(false);
-                              }}
-                              className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-left text-xs text-slate-200 hover:bg-emerald-950/70 cursor-pointer"
-                            >
-                              <span className="truncate">{reg.name}</span>
-                              <span className="text-[10px] text-slate-500 shrink-0">{reg.island}</span>
-                            </button>
-                          ))}
-                        </div>
-                      ) : isSearchingAddress ? (
-                        <div className="py-4 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
-                          <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-400" />
-                          <span>Mencari data alamat Indonesia...</span>
-                        </div>
-                      ) : addressSuggestions.length > 0 ? (
-                        <div className="space-y-0.5 pt-1">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400/80 px-2 block">
-                            Pilih Data Alamat Resmi
-                          </span>
-                          {addressSuggestions.map((item) => (
-                            <button
-                              key={item.id}
-                              type="button"
-                              onClick={() => {
-                                setRegAddress(item.name);
-                                setRegLat(item.lat);
-                                setRegLng(item.lng);
-                                setAddressDropdownOpen(false);
-                              }}
-                              className="w-full flex items-start gap-2 px-2.5 py-2 rounded-xl text-left hover:bg-emerald-950/70 transition-colors cursor-pointer"
-                            >
-                              <Search className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-                              <div className="min-w-0">
-                                <p className="text-xs font-semibold text-white truncate">{item.name}</p>
-                                <p className="text-[10px] text-slate-400 truncate">{item.sublabel}</p>
-                              </div>
-                            </button>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="py-3 px-2 text-center text-[11px] text-slate-400">
-                          Alamat tidak ditemukan di pencarian otomatis. Anda tetap bisa melanjutkannya atau coba kata kunci kecamatan/kabupaten terdekat.
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
+                )}
               </div>
 
               {/* Field Khusus Peternak vs Pemilik Pakan */}
               {registerRole === 'peternak' ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-2xl bg-teal-950/20 border border-teal-500/30">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-2.5 rounded-2xl bg-teal-950/20 border border-teal-500/30">
                   <div>
-                    <label className="text-xs font-semibold text-teal-300 block mb-1">
+                    <label className="text-[11px] font-semibold text-teal-300 block mb-1">
                       Kapasitas Populasi Unggas (Ekor):
                     </label>
                     <input
@@ -786,18 +781,18 @@ function LoginRegisterContent() {
                       required
                       value={regCapacity}
                       onChange={(e) => setRegCapacity(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-teal-500"
+                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-teal-500"
                     />
                   </div>
 
                   <div>
-                    <label className="text-xs font-semibold text-teal-300 block mb-1">
+                    <label className="text-[11px] font-semibold text-teal-300 block mb-1">
                       Jenis Unggas Utama:
                     </label>
                     <select
                       value={regLivestockType}
                       onChange={(e) => setRegLivestockType(e.target.value as LivestockType)}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-teal-500"
+                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-teal-500"
                     >
                       <option value="Ayam Petelur (Layer)">Ayam Petelur (Layer)</option>
                       <option value="Ayam Broiler (Pedaging)">Ayam Broiler (Pedaging)</option>
@@ -808,9 +803,9 @@ function LoginRegisterContent() {
                   </div>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-2xl bg-emerald-950/20 border border-emerald-500/30">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-2.5 rounded-2xl bg-emerald-950/20 border border-emerald-500/30">
                   <div>
-                    <label className="text-xs font-semibold text-emerald-300 block mb-1">
+                    <label className="text-[11px] font-semibold text-emerald-300 block mb-1">
                       Kapasitas Suplai Pakan (Ton / Bulan):
                     </label>
                     <input
@@ -818,12 +813,12 @@ function LoginRegisterContent() {
                       required
                       value={regSupplyCapacity}
                       onChange={(e) => setRegSupplyCapacity(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500"
                     />
                   </div>
 
                   <div>
-                    <label className="text-xs font-semibold text-emerald-300 block mb-1">
+                    <label className="text-[11px] font-semibold text-emerald-300 block mb-1">
                       Bahan Pakan Utama yang Disediakan:
                     </label>
                     <input
@@ -832,24 +827,24 @@ function LoginRegisterContent() {
                       placeholder="Dedak, Maggot BSF, Ampas Tahu"
                       value={regFeedMaterials}
                       onChange={(e) => setRegFeedMaterials(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500"
                     />
                   </div>
                 </div>
               )}
 
-              {/* Informasi Verifikasi Admin */}
-              <div className="p-3.5 rounded-xl bg-amber-950/30 border border-amber-500/30 text-amber-200 text-xs flex items-start gap-2.5">
-                <Clock className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
-                <p className="leading-relaxed">
-                  <strong>Verifikasi Oleh Admin:</strong> Setelah mendaftar, akun Anda akan masuk ke antrean verifikasi Admin untuk pengecekan validitas usaha & titik lokasi di peta. Lencana resmi centang hijau aktif setelah disetujui.
+              {/* Informasi Verifikasi Admin (Ringkas) */}
+              <div className="p-2.5 rounded-xl bg-amber-950/30 border border-amber-500/30 text-amber-200 text-[11px] flex items-center gap-2">
+                <Clock className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+                <p className="leading-snug">
+                  <strong>Verifikasi Admin:</strong> Akun akan ditinjau validitas usaha &amp; titik lokasinya sebelum lencana centang hijau aktif.
                 </p>
               </div>
 
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs sm:text-sm font-bold shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs sm:text-sm font-bold shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 transition-all disabled:opacity-50"
               >
                 <span>{isLoading ? 'Mendaftarkan Akun...' : 'Daftar & Ajukan Verifikasi Akun'}</span>
                 <ArrowRight className="w-4 h-4" />
