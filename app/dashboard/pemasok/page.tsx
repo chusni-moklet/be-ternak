@@ -17,6 +17,7 @@ import {
   getActiveUserId,
   submitSubscriptionPayment,
   loadFeedSourcesFromStorage,
+  saveFeedSourcesToStorage,
   addFeedSourceToStorage,
   DEFAULT_SUPPLIER_PROFILE,
 } from '@/lib/subscription-store';
@@ -103,45 +104,80 @@ export default function PemasokDashboardPage() {
 
     syncSupplier();
 
-    // Auto-sync produk lokal milik pemasok ke server/Supabase jika belum masuk antrean Admin
-    const activeInitial = getActiveUser();
-    if (activeInitial) {
-      const localRealFeeds = loadFeedSourcesFromStorage().filter(
-        (f) => f.supplier_id === activeInitial.id
-      );
-      if (localRealFeeds.length > 0) {
-        fetch('/api/feed-sources', { cache: 'no-store' })
-          .then((r) => r.json())
-          .then((json) => {
-            const cloudList: FeedSource[] = Array.isArray(json?.data) ? json.data : [];
-            localRealFeeds.forEach((lf) => {
-              const exists = cloudList.some(
-                (cf) =>
-                  cf.id === lf.id ||
-                  (cf.name.toLowerCase() === lf.name.toLowerCase() &&
-                    cf.feed_material.toLowerCase() === lf.feed_material.toLowerCase())
-              );
-              if (!exists) {
-                fetch('/api/feed-sources', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify(lf),
-                }).catch(() => {});
-              }
-            });
-          })
-          .catch(() => {});
-      }
-    }
+    // Sync dua arah produk pemasok dengan server/Supabase (push lokal yg belum ada + tarik status verifikasi Admin!)
+    const syncSupplierFeedsWithCloud = () => {
+      const activeUser = getActiveUser();
+      if (!activeUser) return;
+      const localAll = loadFeedSourcesFromStorage();
+      const localRealFeeds = localAll.filter((f) => f.supplier_id === activeUser.id);
+
+      fetch('/api/feed-sources', { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((json) => {
+          if (!json?.success || !Array.isArray(json.data)) return;
+          const cloudList: FeedSource[] = json.data;
+          let updatedLocal = [...localAll];
+          let changed = false;
+
+          // 1. Update status verifikasi lokal dari Supabase/Admin (cocokkan via id atau name+feed_material)
+          updatedLocal = updatedLocal.map((lf) => {
+            if (lf.supplier_id !== activeUser.id) return lf;
+            const match = cloudList.find(
+              (cf) =>
+                cf.id === lf.id ||
+                (cf.name.toLowerCase().trim() === lf.name.toLowerCase().trim() &&
+                  cf.feed_material.toLowerCase().trim() === lf.feed_material.toLowerCase().trim())
+            );
+            if (match && (match.is_verified !== lf.is_verified || match.id !== lf.id)) {
+              changed = true;
+              return {
+                ...lf,
+                id: match.id,
+                is_verified: Boolean(match.is_verified),
+                last_verified_at: match.last_verified_at ?? lf.last_verified_at,
+                source_type: match.source_type || lf.source_type,
+              };
+            }
+            return lf;
+          });
+
+          if (changed) {
+            saveFeedSourcesToStorage(updatedLocal);
+            setProducts(loadProductsForSupplier(activeUser.id));
+          }
+
+          // 2. Push produk lokal yang belum ada di cloud/Supabase
+          localRealFeeds.forEach((lf) => {
+            const exists = cloudList.some(
+              (cf) =>
+                cf.id === lf.id ||
+                (cf.name.toLowerCase().trim() === lf.name.toLowerCase().trim() &&
+                  cf.feed_material.toLowerCase().trim() === lf.feed_material.toLowerCase().trim())
+            );
+            if (!exists) {
+              fetch('/api/feed-sources', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(lf),
+              }).catch(() => {});
+            }
+          });
+        })
+        .catch(() => {});
+    };
+
+    syncSupplierFeedsWithCloud();
 
     window.addEventListener('storage', syncSupplier);
     window.addEventListener('focus', syncSupplier);
     const poller = setInterval(syncSupplier, 2000);
+    const cloudPoller = setInterval(syncSupplierFeedsWithCloud, 5000);
 
     return () => {
       window.removeEventListener('storage', syncSupplier);
       window.removeEventListener('focus', syncSupplier);
       clearInterval(poller);
+      clearInterval(cloudPoller);
     };
   }, []);
 

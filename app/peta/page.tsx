@@ -156,9 +156,66 @@ export default function PetaEkosistemPage() {
     refreshFeeds();
   }, [center, radiusKm]);
 
+  // Gabungkan titik ekosistem (/api/map-locations) + titik pakan real (/api/feed-sources) agar keduanya tampil di peta!
+  const allMapLocations = useMemo<MapLocation[]>(() => {
+    const mappedFeeds: MapLocation[] = feedSources.map((feed) => {
+      const rawPhone = feed.contact_info?.match(/(\+?62|0)8[0-9\-\s]{7,13}/)?.[0] || '';
+      const cleanWa = rawPhone.replace(/[^0-9]/g, '').replace(/^0/, '62');
+      const zone =
+        feed.category === 'Limbah Agroindustri'
+          ? 'agroindustri'
+          : feed.category === 'Mineral & Suplemen' || feed.category === 'Limbah Perikanan & Ternak'
+          ? 'pesisir'
+          : 'pertanian';
+
+      return {
+        id: `feed-loc-${feed.id}`,
+        name: feed.name,
+        location_type: 'local_feed_potential',
+        precision_mode: 'exact',
+        latitude: feed.lat,
+        longitude: feed.lng,
+        radius_meters: 1500,
+        address_summary: feed.contact_info || 'Titik Pakan Alternatif Terdaftar',
+        district: '',
+        city: '',
+        whatsapp_number: cleanWa || undefined,
+        is_verified: Boolean(feed.is_verified),
+        is_active: true,
+        metadata: {
+          zone_type: zone,
+          ingredients: [
+            {
+              name: feed.feed_material,
+              form: 'tepung',
+              price_per_kg: Number(feed.estimated_price_per_kg) || 0,
+              main_nutrient: feed.category,
+              max_inclusion_pct: 15,
+              seasonality: 'sepanjang_tahun',
+              technical_note: `Ketersediaan: ${feed.availability_status || 'Tersedia'}. ${feed.contact_info || ''}`,
+            },
+          ],
+        },
+        created_at: feed.created_at,
+      };
+    });
+
+    const combined = [...ecosystemLocations];
+    mappedFeeds.forEach((mf) => {
+      const dup = combined.some(
+        (el) =>
+          el.name.toLowerCase().trim() === mf.name.toLowerCase().trim() &&
+          Math.abs(el.latitude - mf.latitude) < 0.005 &&
+          Math.abs(el.longitude - mf.longitude) < 0.005
+      );
+      if (!dup) combined.push(mf);
+    });
+    return combined;
+  }, [ecosystemLocations, feedSources]);
+
   // Filtered Ecosystem Locations based on active layer chips & sub-filters
   const filteredEcosystemLocations = useMemo(() => {
-    let list = ecosystemLocations.filter((loc) => selectedLayers.has(loc.location_type));
+    let list = allMapLocations.filter((loc) => selectedLayers.has(loc.location_type));
 
     if (selectedZone !== 'all') {
       list = list.filter((loc) => {
@@ -203,7 +260,7 @@ export default function PetaEkosistemPage() {
       .filter((loc) => (loc.distance_km ?? 999) <= radiusKm)
       .sort((a, b) => (a.distance_km ?? 0) - (b.distance_km ?? 0));
   }, [
-    ecosystemLocations,
+    allMapLocations,
     selectedLayers,
     selectedZone,
     readyStockOnly,
@@ -220,13 +277,13 @@ export default function PetaEkosistemPage() {
       egg_producer: 0,
       egg_distributor: 0,
     };
-    ecosystemLocations.forEach((loc) => {
+    allMapLocations.forEach((loc) => {
       if (counts[loc.location_type] !== undefined) {
         counts[loc.location_type]++;
       }
     });
     return counts;
-  }, [ecosystemLocations]);
+  }, [allMapLocations]);
 
   const handleToggleLayer = (type: MapLocationType) => {
     setSelectedLayers((prev) => {
