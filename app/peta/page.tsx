@@ -282,13 +282,14 @@ export default function PetaEkosistemPage() {
       });
     }
 
+    const hasSearch = searchQuery.trim().length > 0;
     return list
       .map((loc) => ({
         ...loc,
         distance_km:
           Math.round(calculateHaversineDistance(center[0], center[1], loc.latitude, loc.longitude) * 10) / 10,
       }))
-      .filter((loc) => (loc.distance_km ?? 999) <= radiusKm)
+      .filter((loc) => hasSearch || (loc.distance_km ?? 999) <= radiusKm)
       .sort((a, b) => (a.distance_km ?? 0) - (b.distance_km ?? 0));
   }, [
     allMapLocations,

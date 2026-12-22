@@ -98,6 +98,20 @@ async function fetchWithTimeout(url: string, init: RequestInit = {}, timeoutMs =
   }
 }
 
+const GEO_USER_AGENT = 'be-ternak/1.0 (https://be-ternak.vercel.app; contact@be-ternak.id)';
+
+interface OpenMeteoGeoItem {
+  id: number;
+  name: string;
+  latitude: number;
+  longitude: number;
+  country_code?: string;
+  admin1?: string;
+  admin2?: string;
+  admin3?: string;
+  feature_code?: string;
+}
+
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const q = searchParams.get('q')?.trim();
@@ -117,7 +131,7 @@ export async function GET(req: NextRequest) {
         `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=14&addressdetails=1`,
         {
           headers: {
-            'User-Agent': 'PetaPakanAI/1.0 (https://petapakan.id)',
+            'User-Agent': GEO_USER_AGENT,
             'Accept-Language': 'id,en',
           },
         },
@@ -134,6 +148,31 @@ export async function GET(req: NextRequest) {
     if (geoRes.status === 'fulfilled' && geoRes.value.ok) {
       const geoData = (await geoRes.value.json()) as NominatimItem;
       placeName = formatIndonesianPlaceName(geoData.address, geoData.name, geoData.display_name);
+    }
+
+    // Fallback reverse geocode (ramah IP cloud/Vercel) jika Nominatim diblokir/rate-limit
+    if (!placeName) {
+      try {
+        const bdcRes = await fetchWithTimeout(
+          `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=id`,
+          {},
+          3500
+        );
+        if (bdcRes.ok) {
+          const bdc = (await bdcRes.json()) as {
+            locality?: string;
+            city?: string;
+            principalSubdivision?: string;
+          };
+          const parts = [bdc.locality, bdc.city, bdc.principalSubdivision].filter(
+            (p): p is string => Boolean(p)
+          );
+          const unique = parts.filter((val, idx) => parts.indexOf(val) === idx);
+          if (unique.length > 0) placeName = unique.join(', ');
+        }
+      } catch {
+        // tetap null
+      }
     }
 
     let temperature: number | null = null;
@@ -167,7 +206,7 @@ export async function GET(req: NextRequest) {
       nominatimUrl,
       {
         headers: {
-          'User-Agent': 'PetaPakanAI/1.0 (https://petapakan.id)',
+          'User-Agent': GEO_USER_AGENT,
           'Accept-Language': 'id,en',
         },
       },
@@ -190,10 +229,36 @@ export async function GET(req: NextRequest) {
       });
     }
   } catch (err) {
-    console.warn('[PetaPakan AI] Nominatim error, trying Photon fallback:', err);
+    console.warn('[PetaPakan AI] Nominatim error, trying fallbacks:', err);
   }
 
-  // Fallback: Photon Komoot (when Nominatim fails or returns empty)
+  // Fallback 1: Open-Meteo Geocoding API (gratis, tanpa API key, tidak memblokir IP Vercel)
+  if (results.length === 0) {
+    try {
+      const omUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=10&language=id&format=json&countryCode=ID`;
+      const res = await fetchWithTimeout(omUrl, {}, 4000);
+      if (res.ok) {
+        const json = (await res.json()) as { results?: OpenMeteoGeoItem[] };
+        results = (json.results || []).slice(0, 8).map((item) => {
+          const parts = [item.name, item.admin2 || item.admin3, item.admin1].filter(
+            (v): v is string => Boolean(v)
+          );
+          const unique = parts.filter((val, i) => parts.indexOf(val) === i);
+          return {
+            id: `om-${item.id}`,
+            name: unique.join(', ') || item.name,
+            sublabel: item.admin1 ? `Wilayah Indonesia • ${item.admin1}` : 'Wilayah Indonesia',
+            lat: item.latitude,
+            lng: item.longitude,
+          };
+        });
+      }
+    } catch (err) {
+      console.warn('[PetaPakan AI] Open-Meteo geocoding fallback error:', err);
+    }
+  }
+
+  // Fallback 2: Photon Komoot
   if (results.length === 0) {
     try {
       const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=-2.5&lon=118&limit=10`;
@@ -235,9 +300,16 @@ export async function GET(req: NextRequest) {
     if (!exists) deduped.push(r);
   }
 
-  return NextResponse.json({
-    success: true,
-    results: deduped,
-  });
+  return NextResponse.json(
+    {
+      success: true,
+      results: deduped,
+    },
+    {
+      headers: {
+        'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
+      },
+    }
+  );
 }
 
