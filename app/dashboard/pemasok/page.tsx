@@ -137,7 +137,7 @@ export default function PemasokDashboardPage() {
   const [newProductPrice, setNewProductPrice] = useState('3500');
   const [newProductStock, setNewProductStock] = useState('10');
 
-  const refreshUserData = () => {
+  const refreshUserData = async () => {
     const loadedUsers = loadUsersFromStorage();
     setUsers(loadedUsers);
     const activeId = currentUser?.id || DEFAULT_SUPPLIER_PROFILE.id;
@@ -146,6 +146,32 @@ export default function PemasokDashboardPage() {
       loadedUsers.find((u) => u.role === 'pemilik_pakan') ||
       DEFAULT_SUPPLIER_PROFILE;
     setCurrentUser(supplier);
+
+    // Sinkronkan status terbaru & pastikan akun terdaftar di cloud Supabase / Admin
+    if (supplier && supplier.email && supplier.email !== DEFAULT_SUPPLIER_PROFILE.email) {
+      try {
+        const res = await fetch('/api/users', { cache: 'no-store' });
+        if (res.ok) {
+          const json = await res.json();
+          const list: UserProfile[] = Array.isArray(json?.data) ? json.data : [];
+          const cloudMatch = list.find(
+            (u) => (u.email || '').toLowerCase().trim() === supplier.email.toLowerCase().trim()
+          );
+          if (!cloudMatch) {
+            await fetch('/api/users', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(supplier),
+            });
+          } else {
+            const merged = { ...supplier, ...cloudMatch };
+            setCurrentUser(merged);
+          }
+        }
+      } catch {
+        // abaikan jika offline
+      }
+    }
   };
 
   const handleSelectSupplier = (userId: string) => {

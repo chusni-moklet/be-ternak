@@ -99,7 +99,7 @@ export default function PeternakDashboardPage() {
   const [feedbackNotice, setFeedbackNotice] = useState<{ type: 'success' | 'info'; message: string } | null>(null);
 
   // Refresh user data helper
-  const refreshUserData = () => {
+  const refreshUserData = async () => {
     const loadedUsers = loadUsersFromStorage();
     setUsers(loadedUsers);
     const activeId = currentUser?.id || DEFAULT_FARMER_PROFILE.id;
@@ -111,6 +111,32 @@ export default function PeternakDashboardPage() {
 
     const loadedRansums = loadSavedRansumsFromStorage();
     setSavedRansums(loadedRansums);
+
+    // Sinkronkan status terbaru & pastikan akun terdaftar di cloud Supabase / Admin
+    if (farmer && farmer.email && farmer.email !== DEFAULT_FARMER_PROFILE.email) {
+      try {
+        const res = await fetch('/api/users', { cache: 'no-store' });
+        if (res.ok) {
+          const json = await res.json();
+          const list: UserProfile[] = Array.isArray(json?.data) ? json.data : [];
+          const cloudMatch = list.find(
+            (u) => (u.email || '').toLowerCase().trim() === farmer.email.toLowerCase().trim()
+          );
+          if (!cloudMatch) {
+            await fetch('/api/users', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(farmer),
+            });
+          } else {
+            const merged = { ...farmer, ...cloudMatch };
+            setCurrentUser(merged);
+          }
+        }
+      } catch {
+        // abaikan jika offline
+      }
+    }
   };
 
   // Ganti profil peternak demo

@@ -4,7 +4,7 @@ import {
   INITIAL_USERS,
 } from '@/lib/subscription-store';
 import { supabaseAdmin, isSupabaseConfigured } from '@/lib/supabase';
-import { loadUsersFromServer, upsertUserOnServer } from '@/lib/server-user-store';
+import { loadUsersFromServer, upsertUserOnServer, upsertUserOnServerWithStatus } from '@/lib/server-user-store';
 import { UserProfile } from '@/lib/types';
 
 export async function GET(request: NextRequest) {
@@ -79,11 +79,18 @@ export async function GET(request: NextRequest) {
       users = users.filter((u) => u.role === role);
     }
 
-    return NextResponse.json({
-      success: true,
-      data: users,
-      isSupabaseActive: isSupabaseConfigured,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        data: users,
+        isSupabaseActive: isSupabaseConfigured,
+      },
+      {
+        headers: {
+          'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+        },
+      }
+    );
   } catch (error) {
     console.error('Error in GET /api/users:', error);
     return NextResponse.json(
@@ -105,12 +112,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const savedUser = await upsertUserOnServer(userPayload);
+    const { user: savedUser, supabaseSynced, supabaseError } =
+      await upsertUserOnServerWithStatus(userPayload);
 
     return NextResponse.json({
       success: true,
-      message: `Data pengguna "${savedUser.name}" berhasil disinkronkan ke server & cloud database.`,
+      message: supabaseSynced
+        ? `Data pengguna "${savedUser.name}" berhasil disinkronkan ke cloud Supabase.`
+        : `Data pengguna "${savedUser.name}" tersimpan di server.`,
       data: savedUser,
+      supabaseSynced,
+      ...(supabaseError ? { supabaseError } : {}),
     });
   } catch (error: unknown) {
     console.error('Error in POST /api/users:', error);

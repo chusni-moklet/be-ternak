@@ -62,68 +62,152 @@ export function saveUsersToServer(users: UserProfile[]): void {
   }
 }
 
-export async function upsertUserOnServer(user: UserProfile): Promise<UserProfile> {
+export interface UpsertUserResult {
+  user: UserProfile;
+  supabaseSynced: boolean;
+  supabaseError?: string;
+}
+
+export async function upsertUserOnServerWithStatus(user: UserProfile): Promise<UpsertUserResult> {
+  const cleanEmail = (user.email || '').toLowerCase().trim();
+  let supabaseSynced = false;
+  let supabaseError: string | undefined;
+
   try {
     const users = loadUsersFromServer();
     const index = users.findIndex(
-      (u) => u.id === user.id || (u.email && u.email.toLowerCase() === user.email.toLowerCase())
+      (u) => u.id === user.id || (u.email && u.email.toLowerCase().trim() === cleanEmail)
     );
 
+    const savedLocal: UserProfile =
+      index >= 0
+        ? { ...users[index], ...user, email: cleanEmail, updated_at: new Date().toISOString() }
+        : { ...user, email: cleanEmail, created_at: user.created_at || new Date().toISOString() };
+
     if (index >= 0) {
-      users[index] = { ...users[index], ...user, updated_at: new Date().toISOString() };
+      users[index] = savedLocal;
     } else {
-      users.unshift({ ...user, created_at: user.created_at || new Date().toISOString() });
+      users.unshift(savedLocal);
     }
 
     saveUsersToServer(users);
 
-    // Sync dengan Supabase jika aktif (Pastikan kolom sesuai skema Supabase PostgreSQL)
+    // Sync dengan Supabase jika aktif (cek error eksplisit & tangani tipe kolom angka/UUID)
     if (isSupabaseConfigured && supabaseAdmin) {
       try {
-        const toUuid = (id: string) => {
-          if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return id;
-          let hash = 0;
-          for (let i = 0; i < id.length; i++) {
-            hash = (hash << 5) - hash + id.charCodeAt(i);
-            hash |= 0;
+        const isUuid = (val: string) =>
+          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+
+        // Cek apakah user sudah ada di Supabase berdasarkan email
+        const { data: existingRows, error: findErr } = await supabaseAdmin
+          .from('users_profile')
+          .select('id')
+          .eq('email', cleanEmail)
+          .limit(1);
+
+        if (findErr) {
+          console.error('[server-user-store] Supabase lookup error:', findErr.message);
+        }
+
+        const existingId = existingRows && existingRows.length > 0 ? existingRows[0].id : null;
+
+        const basePayload: Record<string, unknown> = {
+          name: savedLocal.name,
+          email: cleanEmail,
+          phone: savedLocal.phone || '-',
+          role: savedLocal.role,
+          business_name: savedLocal.business_name || savedLocal.name,
+          location_address: savedLocal.location_address || '',
+          lat: typeof savedLocal.lat === 'number' ? savedLocal.lat : null,
+          lng: typeof savedLocal.lng === 'number' ? savedLocal.lng : null,
+          livestock_types: Array.isArray(savedLocal.livestock_types) ? savedLocal.livestock_types : null,
+          poultry_capacity:
+            savedLocal.poultry_capacity !== undefined && savedLocal.poultry_capacity !== null
+              ? Math.round(Number(savedLocal.poultry_capacity))
+              : null,
+          feed_materials: Array.isArray(savedLocal.feed_materials) ? savedLocal.feed_materials : null,
+          supply_capacity_ton_month:
+            savedLocal.supply_capacity_ton_month !== undefined &&
+            savedLocal.supply_capacity_ton_month !== null
+              ? Number(savedLocal.supply_capacity_ton_month)
+              : null,
+          subscription_status: savedLocal.subscription_status || 'pending_verification',
+          subscription_plan: savedLocal.subscription_plan || 'free',
+          subscription_paid_amount: Number(savedLocal.subscription_paid_amount) || 0,
+          subscription_expires_at: savedLocal.subscription_expires_at || null,
+          is_verified: Boolean(savedLocal.is_verified),
+          verified_at: savedLocal.verified_at || null,
+          verified_by: savedLocal.verified_by || null,
+        };
+
+        const runWrite = async (payload: Record<string, unknown>) => {
+          if (existingId) {
+            return await supabaseAdmin!
+              .from('users_profile')
+              .update(payload)
+              .eq('id', existingId)
+              .select('id')
+              .single();
           }
-          const hex = Math.abs(hash).toString(16).padStart(8, '0');
-          return `00000000-0000-4000-8000-${hex.padEnd(12, '0')}`;
+          const insertPayload = {
+            ...payload,
+            ...(isUuid(savedLocal.id) ? { id: savedLocal.id } : {}),
+          };
+          return await supabaseAdmin!
+            .from('users_profile')
+            .insert(insertPayload)
+            .select('id')
+            .single();
         };
 
-        const supabasePayload: Record<string, unknown> = {
-          id: toUuid(user.id || user.email),
-          name: user.name,
-          email: user.email,
-          phone: user.phone,
-          role: user.role,
-          business_name: user.business_name,
-          location_address: user.location_address,
-          lat: user.lat,
-          lng: user.lng,
-          livestock_types: user.livestock_types,
-          poultry_capacity: user.poultry_capacity,
-          feed_materials: user.feed_materials,
-          supply_capacity_ton_month: user.supply_capacity_ton_month,
-          subscription_status: user.subscription_status || 'pending_verification',
-          subscription_plan: user.subscription_plan || 'free',
-          subscription_paid_amount: user.subscription_paid_amount || 0,
-          is_verified: user.is_verified || false,
-          verified_at: user.verified_at,
-          verified_by: user.verified_by,
-        };
+        let { data: written, error: writeErr } = await runWrite(basePayload);
 
-        await supabaseAdmin.from('users_profile').upsert(supabasePayload, { onConflict: 'email' });
+        // Fallback otomatis jika kolom supply_capacity_ton_month di database live masih bertipe INTEGER
+        if (writeErr && /integer|numeric|invalid input syntax/i.test(writeErr.message)) {
+          console.warn('[server-user-store] Retrying Supabase write with integer-safe capacity:', writeErr.message);
+          const safePayload = {
+            ...basePayload,
+            supply_capacity_ton_month:
+              typeof basePayload.supply_capacity_ton_month === 'number'
+                ? Math.max(1, Math.round(basePayload.supply_capacity_ton_month))
+                : null,
+          };
+          const retryRes = await runWrite(safePayload);
+          written = retryRes.data;
+          writeErr = retryRes.error;
+        }
+
+        if (writeErr) {
+          supabaseError = writeErr.message;
+          console.error('[server-user-store] Supabase write FAILED:', writeErr.message, writeErr);
+        } else {
+          supabaseSynced = true;
+          if (written?.id && written.id !== savedLocal.id) {
+            savedLocal.id = written.id;
+            const idx = users.findIndex((u) => u.email.toLowerCase().trim() === cleanEmail);
+            if (idx >= 0) {
+              users[idx] = { ...users[idx], id: written.id };
+              saveUsersToServer(users);
+            }
+          }
+        }
       } catch (e) {
-        console.warn('[server-user-store] Supabase upsert notice:', e);
+        supabaseError = e instanceof Error ? e.message : String(e);
+        console.error('[server-user-store] Supabase upsert exception:', e);
       }
     }
 
-    return index >= 0 ? users[index] : users[0];
+    return { user: savedLocal, supabaseSynced, supabaseError };
   } catch (err) {
+    supabaseError = err instanceof Error ? err.message : String(err);
     console.warn('[server-user-store] Upsert error fallback:', err);
-    return user;
+    return { user, supabaseSynced, supabaseError };
   }
+}
+
+export async function upsertUserOnServer(user: UserProfile): Promise<UserProfile> {
+  const res = await upsertUserOnServerWithStatus(user);
+  return res.user;
 }
 
 export async function activateUserOnServer(

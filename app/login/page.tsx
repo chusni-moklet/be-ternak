@@ -322,12 +322,16 @@ function LoginRegisterContent() {
         feed_materials: registerRole === 'pemilik_pakan' ? regFeedMaterials.split(',').map((s) => s.trim()) : undefined,
       });
 
-      // Sinkronkan akun baru ke Cloud Database (Supabase) secara instan
-      fetch('/api/users', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newUser),
-      }).catch((e) => console.warn('Gagal sync registrasi ke cloud Supabase:', e));
+      // Tunggu sinkronisasi akun baru ke Cloud Database (Supabase) agar tidak terputus saat pindah halaman
+      try {
+        await fetch('/api/users', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(newUser),
+        });
+      } catch (e) {
+        console.warn('Gagal sync registrasi ke cloud Supabase:', e);
+      }
 
       setSuccessMessage(
         `Registrasi berhasil! Akun "${newUser.business_name}" telah didaftarkan dan masuk ke antrean verifikasi Admin.`

@@ -82,7 +82,7 @@ export default function AdminDashboardPage() {
   // Sinkronisasi data pengguna dari Cloud Database (Supabase) via /api/users
   const syncUsersFromCloud = async () => {
     try {
-      const res = await fetch('/api/users');
+      const res = await fetch('/api/users', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         if (data.success && Array.isArray(data.data)) {
