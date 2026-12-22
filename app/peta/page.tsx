@@ -266,23 +266,38 @@ export default function PetaEkosistemPage() {
       list = list.filter((loc) => loc.is_verified);
     }
 
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      list = list.filter((loc) => {
-        const matchesName = loc.name.toLowerCase().includes(q);
-        const matchesDistrict = (loc.district || '').toLowerCase().includes(q);
-        const matchesAddress = loc.address_summary.toLowerCase().includes(q);
-        const matchesIngredients = (loc.metadata?.ingredients || []).some((ing) =>
-          ing.name.toLowerCase().includes(q)
-        );
-        const matchesHighlights = (loc.metadata?.feed_highlights || []).some((h) =>
-          h.toLowerCase().includes(q)
-        );
-        return matchesName || matchesDistrict || matchesAddress || matchesIngredients || matchesHighlights;
-      });
+    const hasSearch = searchQuery.trim().length > 0;
+    const searchTokens = searchQuery
+      .toLowerCase()
+      .split(/[\s,.\-\/]+/)
+      .map((t) => t.trim())
+      .filter((t) => t.length >= 2);
+
+    const getSearchScore = (loc: MapLocation): number => {
+      if (searchTokens.length === 0) return 0;
+      const haystack = [
+        loc.name,
+        loc.district || '',
+        loc.city || '',
+        loc.address_summary,
+        ...(loc.metadata?.ingredients || []).map((ing) => ing.name),
+        ...(loc.metadata?.feed_highlights || []),
+      ]
+        .join(' ')
+        .toLowerCase();
+
+      const fullQuery = searchQuery.toLowerCase().trim();
+      let score = haystack.includes(fullQuery) ? 10 : 0;
+      for (const token of searchTokens) {
+        if (haystack.includes(token)) score += 1;
+      }
+      return score;
+    };
+
+    if (hasSearch && searchTokens.length > 0) {
+      list = list.filter((loc) => getSearchScore(loc) > 0);
     }
 
-    const hasSearch = searchQuery.trim().length > 0;
     return list
       .map((loc) => ({
         ...loc,
@@ -290,7 +305,13 @@ export default function PetaEkosistemPage() {
           Math.round(calculateHaversineDistance(center[0], center[1], loc.latitude, loc.longitude) * 10) / 10,
       }))
       .filter((loc) => hasSearch || (loc.distance_km ?? 999) <= radiusKm)
-      .sort((a, b) => (a.distance_km ?? 0) - (b.distance_km ?? 0));
+      .sort((a, b) => {
+        if (hasSearch && searchTokens.length > 0) {
+          const scoreDiff = getSearchScore(b) - getSearchScore(a);
+          if (scoreDiff !== 0) return scoreDiff;
+        }
+        return (a.distance_km ?? 0) - (b.distance_km ?? 0);
+      });
   }, [
     allMapLocations,
     selectedLayers,
