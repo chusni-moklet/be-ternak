@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Navbar from '@/components/ui/Navbar';
@@ -14,7 +14,10 @@ import {
   UserRole,
   LivestockType,
   UserProfile,
+  GeocodeResult,
 } from '@/lib/types';
+import { INITIAL_REGIONS } from '@/lib/mock-data';
+import { requestUserLocation } from '@/lib/geolocation';
 import {
   Users,
   Store,
@@ -31,6 +34,9 @@ import {
   ArrowRight,
   Leaf,
   Clock,
+  Crosshair,
+  Loader2,
+  Search,
 } from 'lucide-react';
 
 function LoginRegisterContent() {
@@ -61,6 +67,13 @@ function LoginRegisterContent() {
   const [regPhone, setRegPhone] = useState('');
   const [regBusinessName, setRegBusinessName] = useState('');
   const [regAddress, setRegAddress] = useState('');
+  const [regLat, setRegLat] = useState<number | null>(null);
+  const [regLng, setRegLng] = useState<number | null>(null);
+  const [addressSuggestions, setAddressSuggestions] = useState<GeocodeResult[]>([]);
+  const [isSearchingAddress, setIsSearchingAddress] = useState(false);
+  const [addressDropdownOpen, setAddressDropdownOpen] = useState(false);
+  const [isDetectingGps, setIsDetectingGps] = useState(false);
+  const addressBoxRef = useRef<HTMLDivElement>(null);
   // Peternak specifics
   const [regCapacity, setRegCapacity] = useState('3000');
   const [regLivestockType, setRegLivestockType] = useState<LivestockType>('Ayam Petelur (Layer)');
@@ -89,6 +102,110 @@ function LoginRegisterContent() {
       })
       .catch((e) => console.warn('Sync /api/users notice:', e));
   }, []);
+
+  // Close address dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (addressBoxRef.current && !addressBoxRef.current.contains(e.target as Node)) {
+        setAddressDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // Debounced live Indonesian address autocomplete (/api/geocode)
+  useEffect(() => {
+    if (mode !== 'register') return;
+    const query = regAddress.trim();
+    if (query.length < 2) {
+      setAddressSuggestions([]);
+      setIsSearchingAddress(false);
+      return;
+    }
+
+    // Jika koordinat sudah dipilih persis untuk teks alamat ini, tidak perlu re-fetch
+    if (regLat !== null && regLng !== null && !addressDropdownOpen) {
+      return;
+    }
+
+    const controller = new AbortController();
+    setIsSearchingAddress(true);
+
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/geocode?q=${encodeURIComponent(query)}`, {
+          signal: controller.signal,
+        });
+        const matchedRegions: GeocodeResult[] = INITIAL_REGIONS.filter((r) =>
+          r.name.toLowerCase().includes(query.toLowerCase())
+        ).map((r) => ({
+          id: r.id,
+          name: r.name,
+          sublabel: `Sentra Unggas • ${r.island || 'Indonesia'}`,
+          lat: r.lat,
+          lng: r.lng,
+        }));
+
+        if (res.ok) {
+          const json = (await res.json()) as { results?: GeocodeResult[] };
+          const apiResults = json.results || [];
+          const combined = [...apiResults];
+          matchedRegions.forEach((mr) => {
+            if (!combined.some((c) => c.name.toLowerCase() === mr.name.toLowerCase())) {
+              combined.push(mr);
+            }
+          });
+          setAddressSuggestions(combined);
+        } else {
+          setAddressSuggestions(matchedRegions);
+        }
+      } catch (err) {
+        if ((err as Error).name !== 'AbortError') {
+          setAddressSuggestions([]);
+        }
+      } finally {
+        setIsSearchingAddress(false);
+      }
+    }, 320);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [regAddress, mode, regLat, regLng, addressDropdownOpen]);
+
+  // Deteksi lokasi GPS otomatis dan konversi ke alamat resmi Indonesia
+  const handleDetectRegisterGps = async () => {
+    setIsDetectingGps(true);
+    setErrorMessage(null);
+    try {
+      const gps = await requestUserLocation();
+      setRegLat(gps.lat);
+      setRegLng(gps.lng);
+
+      const res = await fetch(`/api/geocode?lat=${gps.lat}&lng=${gps.lng}`);
+      if (res.ok) {
+        const json = (await res.json()) as { placeName?: string | null };
+        if (json.placeName) {
+          setRegAddress(json.placeName);
+        } else {
+          setRegAddress(`Lokasi GPS (${gps.lat.toFixed(4)}, ${gps.lng.toFixed(4)})`);
+        }
+      } else {
+        setRegAddress(`Lokasi GPS (${gps.lat.toFixed(4)}, ${gps.lng.toFixed(4)})`);
+      }
+      setAddressDropdownOpen(false);
+    } catch (err: unknown) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : 'Gagal mengambil lokasi GPS otomatis. Silakan ketik nama kecamatan/kota untuk memilih alamat.'
+      );
+    } finally {
+      setIsDetectingGps(false);
+    }
+  };
 
   // Submit Login
   const handleLoginSubmit = async (e: React.FormEvent) => {
@@ -141,7 +258,7 @@ function LoginRegisterContent() {
   };
 
   // Submit Register
-  const handleRegisterSubmit = (e: React.FormEvent) => {
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
     setSuccessMessage(null);
@@ -159,6 +276,27 @@ function LoginRegisterContent() {
     setIsLoading(true);
 
     try {
+      let finalAddress = regAddress.trim();
+      let finalLat = regLat;
+      let finalLng = regLng;
+
+      // Jika user mengetik manual tanpa sempat klik dropdown, ambil titik geocode terbaik otomatis
+      if ((finalLat === null || finalLng === null) && finalAddress.length >= 2) {
+        try {
+          const geoRes = await fetch(`/api/geocode?q=${encodeURIComponent(finalAddress)}`);
+          if (geoRes.ok) {
+            const geoJson = (await geoRes.json()) as { results?: GeocodeResult[] };
+            if (geoJson.results && geoJson.results.length > 0) {
+              finalLat = geoJson.results[0].lat;
+              finalLng = geoJson.results[0].lng;
+              finalAddress = geoJson.results[0].name;
+            }
+          }
+        } catch {
+          // Gunakan alamat yang diketik jika offline
+        }
+      }
+
       const newUser = registerUser({
         name: regName,
         email: regEmail,
@@ -166,7 +304,9 @@ function LoginRegisterContent() {
         phone: regPhone,
         role: registerRole,
         business_name: regBusinessName,
-        location_address: regAddress,
+        location_address: finalAddress,
+        lat: finalLat ?? undefined,
+        lng: finalLng ?? undefined,
         poultry_capacity: registerRole === 'peternak' ? Number(regCapacity) || 1000 : undefined,
         livestock_types: registerRole === 'peternak' ? [regLivestockType] : undefined,
         supply_capacity_ton_month: registerRole === 'pemilik_pakan' ? Number(regSupplyCapacity) || 10 : undefined,
@@ -506,21 +646,129 @@ function LoginRegisterContent() {
                   </div>
                 </div>
 
-                <div>
-                  <label className="text-xs font-semibold text-slate-300 block mb-1">
-                    Alamat Lengkap Usaha:
-                  </label>
+                <div ref={addressBoxRef} className="relative">
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-xs font-semibold text-slate-300">
+                      Alamat Lengkap Usaha (Otomatis):
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleDetectRegisterGps}
+                      disabled={isDetectingGps}
+                      className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400 hover:text-emerald-300 cursor-pointer disabled:opacity-50"
+                    >
+                      {isDetectingGps ? (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <Crosshair className="w-3 h-3" />
+                      )}
+                      <span>{isDetectingGps ? 'Mendeteksi...' : 'Deteksi GPS'}</span>
+                    </button>
+                  </div>
+
                   <div className="relative">
-                    <MapPin className="w-4 h-4 absolute left-3 top-2.5 text-slate-500" />
+                    <MapPin className="w-4 h-4 absolute left-3 top-2.5 text-emerald-400" />
                     <input
                       type="text"
                       required
-                      placeholder="Kecamatan, Kabupaten/Kota, Provinsi"
+                      autoComplete="off"
+                      placeholder="Ketik kecamatan/kota (misal: Krembung, Sidoarjo)..."
                       value={regAddress}
-                      onChange={(e) => setRegAddress(e.target.value)}
-                      className="w-full bg-slate-900/90 border border-slate-700 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                      onFocus={() => setAddressDropdownOpen(true)}
+                      onChange={(e) => {
+                        setRegAddress(e.target.value);
+                        setRegLat(null);
+                        setRegLng(null);
+                        setAddressDropdownOpen(true);
+                      }}
+                      className="w-full bg-slate-900/90 border border-slate-700 rounded-xl pl-9 pr-8 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
                     />
+                    {isSearchingAddress && (
+                      <Loader2 className="w-3.5 h-3.5 text-emerald-400 animate-spin absolute right-3 top-2.5" />
+                    )}
                   </div>
+
+                  {regLat !== null && regLng !== null && (
+                    <p className="text-[10px] text-emerald-400 mt-1 flex items-center gap-1 font-medium">
+                      <CheckCircle2 className="w-3 h-3 shrink-0" />
+                      <span>
+                        Alamat terverifikasi spasial ({regLat.toFixed(4)}, {regLng.toFixed(4)})
+                      </span>
+                    </p>
+                  )}
+
+                  {/* Autocomplete Dropdown Data Alamat Indonesia */}
+                  {addressDropdownOpen && (regAddress.trim().length >= 2 || INITIAL_REGIONS.length > 0) && (
+                    <div className="absolute left-0 right-0 mt-1.5 z-50 rounded-2xl bg-[#0a1612] border border-emerald-700/80 shadow-2xl shadow-black/90 max-h-60 overflow-y-auto p-1.5 space-y-1">
+                      <button
+                        type="button"
+                        onClick={handleDetectRegisterGps}
+                        disabled={isDetectingGps}
+                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl bg-emerald-950/60 hover:bg-emerald-900/70 border border-emerald-500/30 text-left text-xs text-emerald-300 font-semibold cursor-pointer transition-colors"
+                      >
+                        <Crosshair className={`w-3.5 h-3.5 shrink-0 ${isDetectingGps ? 'animate-spin' : ''}`} />
+                        <span>Gunakan Lokasi GPS Perangkat Saya (Otomatis)</span>
+                      </button>
+
+                      {regAddress.trim().length < 2 ? (
+                        <div className="space-y-0.5 pt-1">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-2 block">
+                            Wilayah Populer / Ketik Nama Kecamatan
+                          </span>
+                          {INITIAL_REGIONS.slice(0, 6).map((reg) => (
+                            <button
+                              key={reg.id}
+                              type="button"
+                              onClick={() => {
+                                setRegAddress(reg.name);
+                                setRegLat(reg.lat);
+                                setRegLng(reg.lng);
+                                setAddressDropdownOpen(false);
+                              }}
+                              className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-left text-xs text-slate-200 hover:bg-emerald-950/70 cursor-pointer"
+                            >
+                              <span className="truncate">{reg.name}</span>
+                              <span className="text-[10px] text-slate-500 shrink-0">{reg.island}</span>
+                            </button>
+                          ))}
+                        </div>
+                      ) : isSearchingAddress ? (
+                        <div className="py-4 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
+                          <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-400" />
+                          <span>Mencari data alamat Indonesia...</span>
+                        </div>
+                      ) : addressSuggestions.length > 0 ? (
+                        <div className="space-y-0.5 pt-1">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400/80 px-2 block">
+                            Pilih Data Alamat Resmi
+                          </span>
+                          {addressSuggestions.map((item) => (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => {
+                                setRegAddress(item.name);
+                                setRegLat(item.lat);
+                                setRegLng(item.lng);
+                                setAddressDropdownOpen(false);
+                              }}
+                              className="w-full flex items-start gap-2 px-2.5 py-2 rounded-xl text-left hover:bg-emerald-950/70 transition-colors cursor-pointer"
+                            >
+                              <Search className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                              <div className="min-w-0">
+                                <p className="text-xs font-semibold text-white truncate">{item.name}</p>
+                                <p className="text-[10px] text-slate-400 truncate">{item.sublabel}</p>
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="py-3 px-2 text-center text-[11px] text-slate-400">
+                          Alamat tidak ditemukan di pencarian otomatis. Anda tetap bisa melanjutkannya atau coba kata kunci kecamatan/kabupaten terdekat.
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
 
