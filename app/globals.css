@@ -31,6 +31,18 @@ body {
   overflow-x: clip;
 }
 
+/* Pertahankan tema gelap saat browser melakukan autofill input */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: #f8fafc !important;
+  -webkit-box-shadow: 0 0 0px 1000px #0f172a inset !important;
+  transition: background-color 5000s ease-in-out 0s;
+  caret-color: #f8fafc;
+}
+
 /* Custom scrollbars for Dark Mode */
 ::-webkit-scrollbar {
   width: 6px;
