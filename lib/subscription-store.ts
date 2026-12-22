@@ -126,22 +126,30 @@ if (typeof window !== 'undefined') {
   } catch {}
 }
 
-export const SEEDED_FEED_SOURCES: FeedSource[] = [
-  ...INITIAL_FEED_SOURCES,
-];
+// HANYA data riil hasil pengajuan pengguna — semua dummy titik pakan dihapus
+const DUMMY_FEED_IDS = new Set(INITIAL_FEED_SOURCES.map((f) => f.id));
+
+export const SEEDED_FEED_SOURCES: FeedSource[] = [];
 
 export function loadFeedSourcesFromStorage(): FeedSource[] {
-  if (typeof window === 'undefined') return SEEDED_FEED_SOURCES;
+  if (typeof window === 'undefined') return [];
   try {
     const raw = localStorage.getItem(STORAGE_KEY_FEEDS);
     if (!raw) {
-      localStorage.setItem(STORAGE_KEY_FEEDS, JSON.stringify(SEEDED_FEED_SOURCES));
-      return SEEDED_FEED_SOURCES;
+      localStorage.setItem(STORAGE_KEY_FEEDS, JSON.stringify([]));
+      return [];
     }
-    return JSON.parse(raw);
+    const parsed: FeedSource[] = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    // Bersihkan seluruh titik pakan dummy bawaan agar Admin & Pemasok hanya melihat data real user
+    const realOnly = parsed.filter((f) => f && !DUMMY_FEED_IDS.has(f.id));
+    if (realOnly.length !== parsed.length) {
+      localStorage.setItem(STORAGE_KEY_FEEDS, JSON.stringify(realOnly));
+    }
+    return realOnly;
   } catch (e) {
     console.error('Failed to parse feeds from storage', e);
-    return SEEDED_FEED_SOURCES;
+    return [];
   }
 }
 

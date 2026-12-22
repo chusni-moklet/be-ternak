@@ -103,6 +103,37 @@ export default function PemasokDashboardPage() {
 
     syncSupplier();
 
+    // Auto-sync produk lokal milik pemasok ke server/Supabase jika belum masuk antrean Admin
+    const activeInitial = getActiveUser();
+    if (activeInitial) {
+      const localRealFeeds = loadFeedSourcesFromStorage().filter(
+        (f) => f.supplier_id === activeInitial.id
+      );
+      if (localRealFeeds.length > 0) {
+        fetch('/api/feed-sources', { cache: 'no-store' })
+          .then((r) => r.json())
+          .then((json) => {
+            const cloudList: FeedSource[] = Array.isArray(json?.data) ? json.data : [];
+            localRealFeeds.forEach((lf) => {
+              const exists = cloudList.some(
+                (cf) =>
+                  cf.id === lf.id ||
+                  (cf.name.toLowerCase() === lf.name.toLowerCase() &&
+                    cf.feed_material.toLowerCase() === lf.feed_material.toLowerCase())
+              );
+              if (!exists) {
+                fetch('/api/feed-sources', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(lf),
+                }).catch(() => {});
+              }
+            });
+          })
+          .catch(() => {});
+      }
+    }
+
     window.addEventListener('storage', syncSupplier);
     window.addEventListener('focus', syncSupplier);
     const poller = setInterval(syncSupplier, 2000);
@@ -243,8 +274,8 @@ export default function PemasokDashboardPage() {
     }
   };
 
-  // Tambah Produk Pakan Baru (Tersambung ke Antrean Verifikasi Admin)
-  const handleAddProduct = (e: React.FormEvent) => {
+  // Tambah Produk Pakan Baru (Tersambung ke Antrean Verifikasi Admin & Cloud)
+  const handleAddProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newProductName || !newProductMaterial || !currentUser) return;
 
@@ -269,6 +300,16 @@ export default function PemasokDashboardPage() {
     };
 
     addFeedSourceToStorage(newFeed);
+    try {
+      await fetch('/api/feed-sources', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newFeed),
+      });
+    } catch (err) {
+      console.warn('[Pemasok] Gagal sync pakan ke cloud:', err);
+    }
+
     setProducts(loadProductsForSupplier(currentUser.id));
     setIsAddProductModalOpen(false);
     setNewProductName('');
@@ -276,7 +317,7 @@ export default function PemasokDashboardPage() {
 
     setFeedbackNotice({
       type: 'success',
-      message: `Bahan pakan "${newProductName}" berhasil diajukan! Status saat ini "Perlu Konfirmasi" dan telah masuk ke Antrean Verifikasi Admin agar mendapatkan centang hijau resmi di peta.`,
+      message: `Bahan pakan "${newProductName}" berhasil diajukan! Status saat ini "Menunggu Verifikasi Admin" dan telah masuk ke Antrean Verifikasi Admin.`,
     });
     setTimeout(() => setFeedbackNotice(null), 7000);
   };
@@ -682,10 +723,10 @@ export default function PemasokDashboardPage() {
                     ) : (
                       <button
                         onClick={() => setIsAddProductModalOpen(true)}
-                        className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-emerald-600/20 transition-all flex items-center justify-center gap-2"
+                        className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-emerald-600/20 transition-all flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
                       >
-                        <Plus className="w-4 h-4" />
-                        Tambah Bahan Pakan Baru
+                        <Plus className="w-4 h-4 shrink-0" />
+                        <span>Tambah Bahan Pakan Baru</span>
                       </button>
                     )}
                   </div>

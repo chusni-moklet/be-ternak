@@ -25,6 +25,7 @@ import {
   toggleUserVerification,
   verifyUserInStorage,
   loadFeedSourcesFromStorage,
+  saveFeedSourcesToStorage,
   verifyFeedSourceInStorage,
   deleteFeedSourceFromStorage,
   getActivationUrl,
@@ -116,6 +117,34 @@ export default function AdminDashboardPage() {
   const router = useRouter();
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
 
+  // Sinkronisasi data titik pakan real dari server / Supabase via /api/feed-sources
+  const syncFeedsFromCloud = async () => {
+    try {
+      const res = await fetch('/api/feed-sources', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success && Array.isArray(data.data)) {
+          const localFeeds = loadFeedSourcesFromStorage();
+          const feedMap: Record<string, FeedSource> = {};
+          localFeeds.forEach((f) => {
+            feedMap[f.id] = f;
+          });
+          data.data.forEach((f: FeedSource) => {
+            const existing = feedMap[f.id];
+            feedMap[f.id] = { ...existing, ...f };
+          });
+          const merged = Object.values(feedMap);
+          setFeedSources(merged);
+          saveFeedSourcesToStorage(merged);
+          return merged;
+        }
+      }
+    } catch (err) {
+      console.warn('[Admin] Sync feeds from cloud notice:', err);
+    }
+    return null;
+  };
+
   // SSR hydration safety & Authentication check
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
@@ -143,6 +172,7 @@ export default function AdminDashboardPage() {
       })
       .catch(() => {});
     syncUsersFromCloud();
+    syncFeedsFromCloud();
   }, [router]);
 
   // Payment Gateway Settings State (Editable by Admin)
@@ -179,6 +209,7 @@ export default function AdminDashboardPage() {
     setUsers([...loadedUsers]);
     setFeedSources([...loadedFeeds]);
     await syncUsersFromCloud();
+    await syncFeedsFromCloud();
     setNotification({
       type: 'info',
       message: 'Data transaksi, pengguna, dan titik pakan berhasil disinkronisasi dengan Supabase Cloud.',
@@ -256,9 +287,15 @@ export default function AdminDashboardPage() {
   const handleVerifyFeed = (feedId: string, approve: boolean) => {
     setProcessingId(feedId);
     try {
-      const updated = verifyFeedSourceInStorage(feedId, approve, 'Budi Santoso, S.Pt (Admin)');
+      const updated = verifyFeedSourceInStorage(feedId, approve, 'Administrator be-ternak');
       const loadedFeeds = loadFeedSourcesFromStorage();
       setFeedSources([...loadedFeeds]);
+
+      fetch('/api/feed-sources', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: feedId, is_verified: approve }),
+      }).catch(() => {});
 
       setNotification({
         type: approve ? 'success' : 'info',

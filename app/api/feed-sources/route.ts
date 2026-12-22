@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin, isSupabaseConfigured } from '@/lib/supabase';
-import { INITIAL_FEED_SOURCES, calculateHaversineDistance } from '@/lib/mock-data';
+import { calculateHaversineDistance } from '@/lib/mock-data';
 import { FeedSource, SupabaseFeedRow } from '@/lib/types';
 import { mapSupabaseFeedRow } from '@/lib/utils';
 
-// In-memory cache for newly added points when running in offline/demo mode without Supabase
-const inMemoryFeedSources: FeedSource[] = [...INITIAL_FEED_SOURCES];
+// In-memory cache untuk titik pakan real yang diajukan pengguna (tanpa data dummy)
+const inMemoryFeedSources: FeedSource[] = [];
 
 export async function GET(req: NextRequest) {
   try {
@@ -32,9 +32,29 @@ export async function GET(req: NextRequest) {
         feeds = (data as SupabaseFeedRow[]).map(mapSupabaseFeedRow);
         usedSupabase = true;
       }
+    } else if (isSupabaseConfigured && supabaseAdmin) {
+      // Admin / full list query dari Supabase
+      const { data, error } = await supabaseAdmin
+        .from('feed_sources')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (!error && Array.isArray(data)) {
+        feeds = (data as SupabaseFeedRow[]).map(mapSupabaseFeedRow);
+        usedSupabase = true;
+      }
     }
 
-    if (!usedSupabase) {
+    // Gabungkan data in-memory yang belum ada di hasil Supabase
+    if (usedSupabase) {
+      const seen = new Set(feeds.map((f) => `${f.name.toLowerCase()}|${f.feed_material.toLowerCase()}`));
+      inMemoryFeedSources.forEach((mem) => {
+        const key = `${mem.name.toLowerCase()}|${mem.feed_material.toLowerCase()}`;
+        if (!seen.has(key)) {
+          feeds.unshift(mem);
+        }
+      });
+    } else {
       if (latParam && lngParam) {
         const lat = parseFloat(latParam);
         const lng = parseFloat(lngParam);
@@ -48,16 +68,23 @@ export async function GET(req: NextRequest) {
           .filter((item) => (item.distance_km ?? 999) <= radius)
           .sort((a, b) => (a.distance_km ?? 0) - (b.distance_km ?? 0));
       } else {
-        feeds = inMemoryFeedSources;
+        feeds = [...inMemoryFeedSources];
       }
     }
 
-    return NextResponse.json({
-      success: true,
-      data: feeds,
-      total: feeds.length,
-      isSupabaseActive: usedSupabase,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        data: feeds,
+        total: feeds.length,
+        isSupabaseActive: usedSupabase,
+      },
+      {
+        headers: {
+          'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+        },
+      }
+    );
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Gagal memuat titik pakan.';
     console.error('[PetaPakan AI] Error pada GET /api/feed-sources:', error);
