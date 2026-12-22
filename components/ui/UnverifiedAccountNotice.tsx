@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { UserProfile } from '@/lib/types';
 import {
@@ -40,11 +40,37 @@ export default function UnverifiedAccountNotice({
   const [currentUserState, setCurrentUserState] = useState<UserProfile>(user);
   const [isResending, setIsResending] = useState(false);
   const [resendNotice, setResendNotice] = useState<string | null>(null);
+  const [isSyncingStatus, setIsSyncingStatus] = useState(false);
+  const hasAutoPushedRef = useRef(false);
 
   // Sync prop changes
   useEffect(() => {
     setCurrentUserState(user);
   }, [user]);
+
+  // Helper: Pastikan akun lokal terkirim ke cloud Supabase jika belum ada (mis. setelah restart database)
+  const ensureUserSyncedToCloud = async (localProfile: UserProfile): Promise<{ synced: boolean; error?: string }> => {
+    if (!localProfile?.email || localProfile.role === 'admin') {
+      return { synced: false };
+    }
+    try {
+      const postRes = await fetch('/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(localProfile),
+      });
+      if (postRes.ok) {
+        const postJson = await postRes.json();
+        return {
+          synced: Boolean(postJson.supabaseSynced ?? postJson.success),
+          error: postJson.supabaseError,
+        };
+      }
+      return { synced: false, error: `HTTP ${postRes.status}` };
+    } catch (e) {
+      return { synced: false, error: e instanceof Error ? e.message : 'Gagal terhubung ke server' };
+    }
+  };
 
   // Real-time synchronization: deteksi jika status akun berubah di Supabase, tab lain, atau setelah email diklik
   useEffect(() => {
@@ -54,6 +80,7 @@ export default function UnverifiedAccountNotice({
       const updated = allUsers.find(
         (u) => u.id === user.id || u.email.toLowerCase() === user.email.toLowerCase()
       );
+      const localProfile = updated || user;
       if (updated) {
         setCurrentUserState(updated);
         if (updated.is_verified) {
@@ -64,17 +91,17 @@ export default function UnverifiedAccountNotice({
 
       // 2. Cek update status dari Cloud Database (Supabase) via /api/users
       try {
-        const res = await fetch('/api/users');
+        const res = await fetch('/api/users', { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
           if (data.success && Array.isArray(data.data)) {
             const fresh = data.data.find(
-              (u: UserProfile) => u.email.toLowerCase() === user.email.toLowerCase()
+              (u: UserProfile) => u.email.toLowerCase().trim() === user.email.toLowerCase().trim()
             );
             if (fresh) {
               const currentList = loadUsersFromStorage();
               const idx = currentList.findIndex(
-                (u) => u.email.toLowerCase() === user.email.toLowerCase()
+                (u) => u.email.toLowerCase().trim() === user.email.toLowerCase().trim()
               );
               if (idx >= 0) {
                 currentList[idx] = { ...currentList[idx], ...fresh };
@@ -86,15 +113,27 @@ export default function UnverifiedAccountNotice({
               if (fresh.is_verified) {
                 window.location.reload();
               }
+            } else if (!hasAutoPushedRef.current && localProfile?.email) {
+              // Akun belum terdeteksi di server/Supabase (mis. database baru di-restart) -> kirim ulang otomatis!
+              hasAutoPushedRef.current = true;
+              const syncRes = await ensureUserSyncedToCloud(localProfile);
+              if (syncRes.synced) {
+                setResendNotice(
+                  'Data pendaftaran Anda telah disinkronkan ulang ke sistem Admin be-ternak.'
+                );
+              } else if (syncRes.error) {
+                console.warn('[UnverifiedAccountNotice] Auto sync gagal:', syncRes.error);
+              }
             }
           }
         }
       } catch {}
     };
 
+    checkFreshStatus();
     window.addEventListener('storage', checkFreshStatus);
     window.addEventListener('focus', checkFreshStatus);
-    const poller = setInterval(checkFreshStatus, 3000);
+    const poller = setInterval(checkFreshStatus, 4000);
 
     return () => {
       window.removeEventListener('storage', checkFreshStatus);
@@ -108,19 +147,21 @@ export default function UnverifiedAccountNotice({
   const activationUrl = getActivationUrl(currentUserState);
 
   const handleManualRefresh = async () => {
+    setIsSyncingStatus(true);
+    setResendNotice(null);
     // Tarik status terbaru langsung dari Cloud Database (Supabase)
     try {
-      const res = await fetch('/api/users');
+      const res = await fetch('/api/users', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         if (data.success && Array.isArray(data.data)) {
           const fresh = data.data.find(
-            (u: UserProfile) => u.email.toLowerCase() === user.email.toLowerCase()
+            (u: UserProfile) => u.email.toLowerCase().trim() === user.email.toLowerCase().trim()
           );
           if (fresh) {
             const currentList = loadUsersFromStorage();
             const idx = currentList.findIndex(
-              (u) => u.email.toLowerCase() === user.email.toLowerCase()
+              (u) => u.email.toLowerCase().trim() === user.email.toLowerCase().trim()
             );
             if (idx >= 0) {
               currentList[idx] = { ...currentList[idx], ...fresh };
@@ -133,10 +174,33 @@ export default function UnverifiedAccountNotice({
               window.location.reload();
               return;
             }
+            setResendNotice('Status akun telah diperbarui. Saat ini masih menunggu verifikasi Admin.');
+          } else {
+            // Belum ada di Supabase / server -> kirim ulang sekarang!
+            const localUsers = loadUsersFromStorage();
+            const localMatch =
+              localUsers.find((u) => u.email.toLowerCase().trim() === user.email.toLowerCase().trim()) ||
+              currentUserState;
+            const syncRes = await ensureUserSyncedToCloud(localMatch);
+            if (syncRes.synced) {
+              setResendNotice(
+                'Akun Anda berhasil disinkronkan ulang ke database & antrean verifikasi Admin.'
+              );
+            } else {
+              setResendNotice(
+                syncRes.error
+                  ? `Gagal sinkronisasi ke database: ${syncRes.error}`
+                  : 'Akun dikirim ke server lokal. Silakan coba muat ulang beberapa saat lagi.'
+              );
+            }
           }
         }
       }
-    } catch {}
+    } catch {
+      setResendNotice('Tidak dapat menghubungi server saat ini. Pastikan koneksi internet aktif.');
+    } finally {
+      setIsSyncingStatus(false);
+    }
 
     const allUsers = loadUsersFromStorage();
     const updated = allUsers.find(
@@ -149,8 +213,7 @@ export default function UnverifiedAccountNotice({
         return;
       }
     }
-    if (onRefresh) onRefresh();
-    else window.location.reload();
+    if (onRefresh) await onRefresh();
   };
 
   const handleResend = async () => {
@@ -203,10 +266,11 @@ export default function UnverifiedAccountNotice({
 
         <button
           onClick={handleManualRefresh}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 text-xs font-semibold cursor-pointer shrink-0 transition-all"
+          disabled={isSyncingStatus}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 text-xs font-semibold cursor-pointer shrink-0 transition-all disabled:opacity-60"
         >
-          <RefreshCw className="w-3.5 h-3.5 text-emerald-400" />
-          <span>Muat Ulang Status</span>
+          <RefreshCw className={`w-3.5 h-3.5 text-emerald-400 ${isSyncingStatus ? 'animate-spin' : ''}`} />
+          <span>{isSyncingStatus ? 'Menyinkronkan...' : 'Muat Ulang Status'}</span>
         </button>
       </div>
 
