@@ -495,6 +495,17 @@ export default function LocationDetailDrawer({
               href={waLink}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => {
+                fetch('/api/feed-metrics', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    feed_id: location.id,
+                    event: 'wa_lead',
+                  }),
+                  keepalive: true,
+                }).catch(() => {});
+              }}
               className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/25 transition-all cursor-pointer"
             >
               <Phone className="w-4 h-4 fill-slate-950" />

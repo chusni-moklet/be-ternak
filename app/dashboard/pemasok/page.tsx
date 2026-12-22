@@ -58,21 +58,27 @@ interface SupplierFeedItem {
   whatsapp_leads: number;
 }
 
-const loadProductsForSupplier = (supplierId: string): SupplierFeedItem[] => {
+const loadProductsForSupplier = (
+  supplierId: string,
+  metricsMap?: Record<string, { views_count: number; whatsapp_leads: number }>
+): SupplierFeedItem[] => {
   const allFeeds = loadFeedSourcesFromStorage();
   const filtered = allFeeds.filter((f) => f.supplier_id === supplierId);
-  return filtered.map((f) => ({
-    id: f.id,
-    name: f.name,
-    feed_material: f.feed_material,
-    category: f.category,
-    price_per_kg: f.estimated_price_per_kg,
-    availability: f.availability_status || 'Tersedia',
-    stock_ton: f.stock_ton ?? 5,
-    is_verified: Boolean(f.is_verified),
-    views_count: f.is_verified ? 240 + ((f.id.charCodeAt(f.id.length - 1) * 7) % 300) : 15,
-    whatsapp_leads: f.is_verified ? 20 + ((f.id.charCodeAt(f.id.length - 1) * 3) % 70) : 2,
-  }));
+  return filtered.map((f) => {
+    const metric = metricsMap?.[f.id];
+    return {
+      id: f.id,
+      name: f.name,
+      feed_material: f.feed_material,
+      category: f.category,
+      price_per_kg: f.estimated_price_per_kg,
+      availability: f.availability_status || 'Tersedia',
+      stock_ton: f.stock_ton ?? 5,
+      is_verified: Boolean(f.is_verified),
+      views_count: metric?.views_count ?? 0,
+      whatsapp_leads: metric?.whatsapp_leads ?? 0,
+    };
+  });
 };
 
 export default function PemasokDashboardPage() {
@@ -145,8 +151,18 @@ export default function PemasokDashboardPage() {
 
           if (changed) {
             saveFeedSourcesToStorage(updatedLocal);
-            setProducts(loadProductsForSupplier(activeUser.id));
           }
+
+          // Ambil metrik real (views & Leads WA) dari /api/feed-metrics
+          fetch('/api/feed-metrics', { cache: 'no-store' })
+            .then((r) => r.json())
+            .then((mJson) => {
+              const metricsMap = mJson?.success && mJson?.data ? mJson.data : undefined;
+              setProducts(loadProductsForSupplier(activeUser.id, metricsMap));
+            })
+            .catch(() => {
+              if (changed) setProducts(loadProductsForSupplier(activeUser.id));
+            });
 
           // 2. Push produk lokal yang belum ada di cloud/Supabase
           localRealFeeds.forEach((lf) => {

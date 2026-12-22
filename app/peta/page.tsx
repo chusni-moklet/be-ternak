@@ -51,6 +51,23 @@ export default function PetaEkosistemPage() {
   const [verifiedOnly, setVerifiedOnly] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedLocation, setSelectedLocation] = useState<MapLocation | null>(null);
+  const trackedViewsRef = React.useRef<Set<string>>(new Set());
+
+  const handleOpenLocationDetail = (loc: MapLocation) => {
+    setSelectedLocation(loc);
+    if (!trackedViewsRef.current.has(loc.id)) {
+      trackedViewsRef.current.add(loc.id);
+      fetch('/api/feed-metrics', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          feed_id: loc.id,
+          event: 'view',
+        }),
+        keepalive: true,
+      }).catch(() => {});
+    }
+  };
   const [isAddLocationModalOpen, setIsAddLocationModalOpen] = useState<boolean>(false);
 
   // Feeds state (legacy feed sources) + registered users (for full addresses on map popups)
@@ -560,7 +577,7 @@ export default function PetaEkosistemPage() {
               radiusKm={radiusKm}
               locations={filteredEcosystemLocations}
               selectedLocationId={selectedLocation?.id}
-              onSelectLocation={(loc) => setSelectedLocation(loc)}
+              onSelectLocation={handleOpenLocationDetail}
               userLocation={userLocation}
               isLocating={isLocating}
               onRequestGps={handleRequestGps}
@@ -634,7 +651,7 @@ export default function PetaEkosistemPage() {
               <EcosystemListPanel
                 locations={filteredEcosystemLocations}
                 onSelectLocation={(loc) => {
-                  setSelectedLocation(loc);
+                  handleOpenLocationDetail(loc);
                   setCenter([loc.latitude, loc.longitude]);
                 }}
                 selectedLocationId={selectedLocation?.id}
