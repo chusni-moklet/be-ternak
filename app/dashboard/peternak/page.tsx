@@ -598,6 +598,8 @@ export default function PeternakDashboardPage() {
                     ? 'Pakan Sekitar Kandang'
                     : activeTab === 'subscription'
                     ? 'Biaya Langganan & Pembayaran'
+                    : activeTab === 'profile'
+                    ? 'Profil & Alamat Usaha'
                     : 'Status Verifikasi Akun'}
                 </span>
               </div>

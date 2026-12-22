@@ -685,6 +685,8 @@ export default function PemasokDashboardPage() {
                     ? 'Statistik Penjualan & Leads'
                     : activeTab === 'subscription'
                     ? 'Biaya Langganan Mitra'
+                    : activeTab === 'profile'
+                    ? 'Profil & Alamat Usaha'
                     : 'Sertifikasi Centang Hijau'}
                 </span>
               </div>

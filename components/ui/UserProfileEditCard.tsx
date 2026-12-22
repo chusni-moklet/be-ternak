@@ -28,14 +28,42 @@ interface UserProfileEditCardProps {
   onUpdated: (updated: UserProfile) => void;
 }
 
+function splitAddress(full: string): { detail: string; region: string } {
+  const trimmed = (full || '').trim();
+  if (!trimmed) return { detail: '', region: '' };
+  const parts = trimmed
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length > 3) {
+    return {
+      detail: parts.slice(0, parts.length - 3).join(', '),
+      region: parts.slice(parts.length - 3).join(', '),
+    };
+  }
+  return { detail: '', region: trimmed };
+}
+
+function combineAddress(detail: string, region: string): string {
+  const d = detail.trim();
+  const r = region.trim();
+  if (d && r) {
+    if (r.toLowerCase().includes(d.toLowerCase())) return r;
+    return `${d}, ${r}`;
+  }
+  return d || r;
+}
+
 export default function UserProfileEditCard({
   user,
   onUpdated,
 }: UserProfileEditCardProps) {
+  const initialAddr = splitAddress(user.location_address || '');
   const [name, setName] = useState(user.name || '');
   const [phone, setPhone] = useState(user.phone || '');
   const [businessName, setBusinessName] = useState(user.business_name || '');
-  const [address, setAddress] = useState(user.location_address || '');
+  const [addressDetail, setAddressDetail] = useState(initialAddr.detail);
+  const [address, setAddress] = useState(initialAddr.region);
   const [lat, setLat] = useState<number | null>(typeof user.lat === 'number' ? user.lat : null);
   const [lng, setLng] = useState<number | null>(typeof user.lng === 'number' ? user.lng : null);
 
@@ -62,10 +90,12 @@ export default function UserProfileEditCard({
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   useEffect(() => {
+    const parsed = splitAddress(user.location_address || '');
     setName(user.name || '');
     setPhone(user.phone || '');
     setBusinessName(user.business_name || '');
-    setAddress(user.location_address || '');
+    setAddressDetail(parsed.detail);
+    setAddress(parsed.region);
     setLat(typeof user.lat === 'number' ? user.lat : null);
     setLng(typeof user.lng === 'number' ? user.lng : null);
     if (user.role === 'peternak') {
@@ -148,26 +178,28 @@ export default function UserProfileEditCard({
     setFeedback(null);
 
     try {
-      let finalAddress = address.trim();
+      let finalRegion = address.trim();
       let finalLat = lat ?? user.lat;
       let finalLng = lng ?? user.lng;
 
-      // Auto-geocode jika koordinat belum terkunci setelah user mengubah teks alamat
-      if ((lat === null || lng === null) && finalAddress.length >= 2) {
+      // Auto-geocode jika koordinat belum terkunci setelah user mengubah teks wilayah
+      if ((lat === null || lng === null) && finalRegion.length >= 2) {
         try {
-          const res = await fetch(`/api/geocode?q=${encodeURIComponent(finalAddress)}`);
+          const res = await fetch(`/api/geocode?q=${encodeURIComponent(finalRegion)}`);
           if (res.ok) {
             const json = (await res.json()) as { results?: GeocodeResult[] };
             if (json.results && json.results.length > 0) {
               finalLat = json.results[0].lat;
               finalLng = json.results[0].lng;
-              finalAddress = json.results[0].name;
+              finalRegion = json.results[0].name;
             }
           }
         } catch {
           // tetap gunakan alamat manual
         }
       }
+
+      const finalAddress = combineAddress(addressDetail, finalRegion);
 
       const rawSupply = Number(supplyCapacity) || 0;
       const supplyInTon =
@@ -236,7 +268,7 @@ export default function UserProfileEditCard({
       }
 
       onUpdated(updatedUser);
-      setAddress(finalAddress);
+      setAddress(finalRegion);
       setLat(finalLat);
       setLng(finalLng);
 
@@ -338,11 +370,31 @@ export default function UserProfileEditCard({
         </div>
       </div>
 
-      {/* Alamat Lengkap Usaha (Otomatis + GPS) */}
+      {/* Detail Alamat Lengkap (RT/RW, Jalan, Dusun, Patokan) */}
+      <div>
+        <label className="text-xs font-semibold text-slate-300 block mb-1.5">
+          Alamat Detail (Jalan / Dusun / RT-RW / Patokan — Tampil di Peta Interaktif):
+        </label>
+        <div className="relative">
+          <MapPin className="w-4 h-4 absolute left-3 top-2.5 text-emerald-400" />
+          <input
+            type="text"
+            placeholder="Contoh: Kandangan Dalam RT06 RW08, depan masjid..."
+            value={addressDetail}
+            onChange={(e) => setAddressDetail(e.target.value)}
+            className="w-full bg-slate-900/90 border border-slate-700 rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+          />
+        </div>
+        <p className="text-[11px] text-slate-400 mt-1">
+          Isi detail lokasi spesifik seperti nama dusun, jalan, RT/RW, atau nomor rumah agar pembeli mudah menemukan titik Anda.
+        </p>
+      </div>
+
+      {/* Wilayah / Kecamatan (Otomatis + GPS) */}
       <div ref={addressRef} className="relative">
         <div className="flex items-center justify-between gap-2 mb-1.5">
           <label className="text-xs font-semibold text-slate-300">
-            Alamat Lengkap Usaha (Tampil di Peta Interaktif):
+            Wilayah / Kecamatan &amp; Titik Koordinat Peta:
           </label>
           <button
             type="button"
@@ -388,6 +440,13 @@ export default function UserProfileEditCard({
               Koordinat terkunci: {lat.toFixed(5)}, {lng.toFixed(5)}
             </span>
           </p>
+        )}
+
+        {(addressDetail.trim() || address.trim()) && (
+          <div className="mt-2 p-2.5 rounded-xl bg-emerald-950/30 border border-emerald-500/25 text-[11px] text-slate-300">
+            <span className="text-emerald-400 font-semibold">Pratinjau di Peta: </span>
+            <span>{combineAddress(addressDetail, address)}</span>
+          </div>
         )}
 
         {dropdownOpen && (address.trim().length >= 2 || INITIAL_REGIONS.length > 0) && (
