@@ -20,7 +20,7 @@ export default function MetricsOverlay({
   avgPrice,
 }: MetricsOverlayProps) {
   return (
-    <div className="absolute bottom-4 left-4 right-4 z-20 pointer-events-none">
+    <div className="relative md:absolute md:bottom-4 md:left-4 md:right-4 z-20 p-2.5 md:p-0 bg-[#060c09]/95 md:bg-transparent border-t border-emerald-950/80 md:border-t-0 md:pointer-events-none">
       <div className="max-w-4xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
         
         {/* Metric 1: Rata-rata Suhu Wilayah */}

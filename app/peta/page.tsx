@@ -523,7 +523,7 @@ export default function PetaEkosistemPage() {
       />
 
       <main className="flex-1 grid grid-cols-1 lg:grid-cols-12 relative overflow-hidden">
-        <section className="lg:col-span-8 relative h-[60vh] lg:h-[calc(100vh-4rem)] border-b lg:border-b-0 lg:border-r border-emerald-950/80 overflow-hidden bg-[#07110d]">
+        <section className="lg:col-span-8 relative h-auto lg:h-[calc(100vh-4rem)] border-b lg:border-b-0 lg:border-r border-emerald-950/80 overflow-hidden bg-[#07110d] flex flex-col">
           <MapFilterBar
             selectedLayers={selectedLayers}
             onToggleLayer={handleToggleLayer}
@@ -571,7 +571,7 @@ export default function PetaEkosistemPage() {
             </div>
           )}
 
-          <div className="w-full h-full relative">
+          <div className="w-full h-[52vh] sm:h-[58vh] lg:h-full relative">
             <EcosystemMap
               center={center}
               radiusKm={radiusKm}
@@ -600,26 +600,26 @@ export default function PetaEkosistemPage() {
         </section>
 
         <section className="lg:col-span-4 flex flex-col min-h-[500px] lg:h-[calc(100vh-4rem)] bg-[#08120e] relative">
-          <div className="h-14 border-b border-emerald-950/80 px-4 flex items-center justify-between shrink-0 bg-[#060c09]/80 backdrop-blur-md">
+          <div className="h-14 border-b border-emerald-950/80 px-2.5 sm:px-4 flex items-center justify-between shrink-0 bg-[#060c09]/80 backdrop-blur-md">
             <div className="flex items-center gap-1 bg-[#091511] p-1 rounded-xl border border-emerald-900/60 w-full">
               <button
                 onClick={() => setActiveTab('ecosystem')}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`flex-1 flex items-center justify-center gap-1 py-1.5 px-1.5 sm:px-2 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                   activeTab === 'ecosystem'
                     ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 shadow-md shadow-emerald-500/20'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <Network className={`w-3.5 h-3.5 ${activeTab === 'ecosystem' ? 'text-slate-950' : 'text-emerald-400'}`} />
+                <Network className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'ecosystem' ? 'text-slate-950' : 'text-emerald-400'}`} />
                 <span>Rantai Pasok</span>
-                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-950 border border-emerald-800 text-emerald-300 font-extrabold ml-0.5">
+                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-950 border border-emerald-800 text-emerald-300 font-extrabold">
                   {filteredEcosystemLocations.length}
                 </span>
               </button>
 
               <button
                 onClick={() => setActiveTab('insight')}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`flex-1 flex items-center justify-center gap-1 py-1.5 px-1.5 sm:px-2 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                   activeTab === 'insight'
                     ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 shadow-md shadow-emerald-500/20'
                     : 'text-slate-400 hover:text-slate-200'
