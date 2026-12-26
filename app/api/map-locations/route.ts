@@ -21,13 +21,15 @@ export async function GET(req: NextRequest) {
 
     let locations: MapLocation[] = [];
     let usedSupabase = false;
+    let supabaseError: string | null = null;
 
     if (isSupabaseConfigured && supabaseAdmin) {
       try {
         let query = supabaseAdmin
           .from('map_locations')
           .select('*')
-          .eq('is_active', true);
+          .eq('is_active', true)
+          .order('created_at', { ascending: false });
 
         if (typeParam) {
           query = query.eq('location_type', typeParam);
@@ -38,13 +40,19 @@ export async function GET(req: NextRequest) {
         }
 
         const { data, error } = await query;
-        if (!error && Array.isArray(data) && data.length > 0) {
+        if (error) {
+          supabaseError = error.message;
+          console.warn('[EcosystemMap API] Supabase query error:', error.message);
+        } else if (Array.isArray(data)) {
           locations = data as MapLocation[];
           usedSupabase = true;
         }
       } catch (err) {
+        supabaseError = err instanceof Error ? err.message : 'Supabase query error';
         console.warn('[EcosystemMap API] Supabase query fallback:', err);
       }
+    } else {
+      supabaseError = 'Environment Supabase belum terkonfigurasi di server ini.';
     }
 
     if (!usedSupabase) {
@@ -108,6 +116,7 @@ export async function GET(req: NextRequest) {
         data: locations,
         total: locations.length,
         isSupabaseActive: usedSupabase,
+        supabaseError,
       },
       {
         headers: {
@@ -169,6 +178,7 @@ export async function POST(req: NextRequest) {
     };
 
     let usedSupabase = false;
+    let supabaseError: string | null = null;
 
     if (isSupabaseConfigured && supabaseAdmin) {
       try {
@@ -193,13 +203,19 @@ export async function POST(req: NextRequest) {
           .select()
           .single();
 
-        if (!error && data) {
+        if (error) {
+          supabaseError = error.message;
+          console.warn('[EcosystemMap API] Supabase insert error:', error.message);
+        } else if (data) {
           newLocation.id = data.id;
           usedSupabase = true;
         }
       } catch (err) {
+        supabaseError = err instanceof Error ? err.message : 'Supabase insert error';
         console.warn('[EcosystemMap API] Supabase insert fallback to in-memory:', err);
       }
+    } else {
+      supabaseError = 'Environment Supabase belum terkonfigurasi di server ini.';
     }
 
     // Always update in-memory cache as well
@@ -212,6 +228,7 @@ export async function POST(req: NextRequest) {
         ? 'Lokasi berhasil ditambahkan dan langsung aktif di Peta Interaktif.'
         : 'Lokasi berhasil didaftarkan. Status: Menunggu Verifikasi Administrator be-ternak.',
       isSupabaseActive: usedSupabase,
+      supabaseError,
     });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Gagal mendaftarkan titik lokasi.';

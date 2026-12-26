@@ -55,6 +55,8 @@ const LOCATION_TYPE_META: Record<
 export default function AdminMapLocationsPanel() {
   const [locations, setLocations] = useState<MapLocation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSupabaseSynced, setIsSupabaseSynced] = useState<boolean | null>(null);
+  const [supabaseErrorMsg, setSupabaseErrorMsg] = useState<string | null>(null);
   const [filterType, setFilterType] = useState<'all' | MapLocationType>('all');
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -83,6 +85,8 @@ export default function AdminMapLocationsPanel() {
         const json = await res.json();
         if (json?.success && Array.isArray(json.data)) {
           setLocations(json.data);
+          setIsSupabaseSynced(Boolean(json.isSupabaseActive));
+          setSupabaseErrorMsg(json.supabaseError || null);
         }
       }
     } catch {
@@ -208,8 +212,10 @@ export default function AdminMapLocationsPanel() {
       }
 
       setFeedback({
-        type: 'success',
-        message: `"${name.trim()}" berhasil disimpan dan langsung muncul di Peta Interaktif!`,
+        type: json.isSupabaseActive ? 'success' : 'error',
+        message: json.isSupabaseActive
+          ? `"${name.trim()}" berhasil disimpan ke Supabase dan langsung muncul di Local & Vercel!`
+          : `"${name.trim()}" hanya tersimpan di memori sementara (belum masuk Supabase). Alasan: ${json.supabaseError || 'Tabel map_locations belum tersedia atau env Supabase belum sesuai.'}`,
       });
       setGmapsInput('');
       setName('');
@@ -540,12 +546,30 @@ export default function AdminMapLocationsPanel() {
       <div className="p-5 rounded-2xl bg-[#0d1613] border border-emerald-950/80 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm sm:text-base font-extrabold text-white">
-              Daftar Lokasi Ekosistem di Peta ({filtered.length})
-            </h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm sm:text-base font-extrabold text-white">
+                Daftar Lokasi Ekosistem di Peta ({filtered.length})
+              </h3>
+              {isSupabaseSynced !== null && (
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                    isSupabaseSynced
+                      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+                      : 'bg-amber-500/15 text-amber-300 border-amber-500/35'
+                  }`}
+                >
+                  {isSupabaseSynced ? '✓ Tersinkron Supabase' : '⚠ Memori Lokal (Belum Supabase)'}
+                </span>
+              )}
+            </div>
             <p className="text-xs text-slate-400">
               Kelola titik Peternak, Penjual Pakan, Potensi Bahan Lokal, dan Agen Telur.
             </p>
+            {isSupabaseSynced === false && (
+              <p className="text-[11px] text-amber-300/90 mt-1">
+                Data belum tersinkron ke Supabase{supabaseErrorMsg ? ` (${supabaseErrorMsg})` : ''}. Jalankan migrasi <code>supabase/migrations/20261130_create_map_locations_ecosystem.sql</code> di SQL Editor Supabase agar data Local &amp; Vercel selalu sama.
+              </p>
+            )}
           </div>
 
           <div className="flex items-center gap-2">
