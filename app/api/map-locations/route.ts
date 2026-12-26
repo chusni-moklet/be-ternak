@@ -57,7 +57,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Filter by zone (for local_feed_potential)
-    if (zoneParam && zoneParam !== ('all' as any)) {
+    if (zoneParam && (zoneParam as string) !== 'all') {
       locations = locations.filter((loc) => {
         if (loc.location_type !== 'local_feed_potential') return true;
         return loc.metadata?.zone_type === zoneParam;
@@ -102,12 +102,19 @@ export async function GET(req: NextRequest) {
       locations = filterEcosystemLocations(locations, lat, lng, radiusKm);
     }
 
-    return NextResponse.json({
-      success: true,
-      data: locations,
-      total: locations.length,
-      isSupabaseActive: usedSupabase,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        data: locations,
+        total: locations.length,
+        isSupabaseActive: usedSupabase,
+      },
+      {
+        headers: {
+          'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+        },
+      }
+    );
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Gagal memuat titik peta ekosistem.';
     console.error('[EcosystemMap API] Error pada GET /api/map-locations:', error);
@@ -131,6 +138,7 @@ export async function POST(req: NextRequest) {
       whatsapp_number = '',
       metadata = {},
       user_id = null,
+      is_verified = false,
     } = body;
 
     if (!name || !location_type || typeof latitude !== 'number' || typeof longitude !== 'number' || !address_summary) {
@@ -153,7 +161,7 @@ export async function POST(req: NextRequest) {
       district,
       city,
       whatsapp_number,
-      is_verified: false, // Menunggu persetujuan admin
+      is_verified: Boolean(is_verified),
       is_active: true,
       metadata: metadata || {},
       created_at: new Date().toISOString(),
@@ -177,7 +185,7 @@ export async function POST(req: NextRequest) {
             district: newLocation.district,
             city: newLocation.city,
             whatsapp_number: newLocation.whatsapp_number,
-            is_verified: false,
+            is_verified: newLocation.is_verified,
             is_active: true,
             metadata: newLocation.metadata,
             user_id: user_id || null,
@@ -200,12 +208,95 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       success: true,
       data: newLocation,
-      message: 'Lokasi berhasil didaftarkan. Status: Menunggu Verifikasi Administrator be-ternak.',
+      message: newLocation.is_verified
+        ? 'Lokasi berhasil ditambahkan dan langsung aktif di Peta Interaktif.'
+        : 'Lokasi berhasil didaftarkan. Status: Menunggu Verifikasi Administrator be-ternak.',
       isSupabaseActive: usedSupabase,
     });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Gagal mendaftarkan titik lokasi.';
     console.error('[EcosystemMap API] Error pada POST /api/map-locations:', error);
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+export async function PATCH(req: NextRequest) {
+  try {
+    const body = (await req.json()) as {
+      id?: string;
+      is_verified?: boolean;
+      name?: string;
+      address_summary?: string;
+      whatsapp_number?: string;
+    };
+    const id = (body.id || '').trim();
+    if (!id) {
+      return NextResponse.json({ error: 'ID lokasi wajib diisi.' }, { status: 400 });
+    }
+
+    const updates: Partial<MapLocation> = { updated_at: new Date().toISOString() };
+    if (typeof body.is_verified === 'boolean') updates.is_verified = body.is_verified;
+    if (typeof body.name === 'string') updates.name = body.name.trim();
+    if (typeof body.address_summary === 'string') updates.address_summary = body.address_summary.trim();
+    if (typeof body.whatsapp_number === 'string') updates.whatsapp_number = body.whatsapp_number.trim();
+
+    let usedSupabase = false;
+    if (isSupabaseConfigured && supabaseAdmin) {
+      try {
+        const { error } = await supabaseAdmin.from('map_locations').update(updates).eq('id', id);
+        if (!error) usedSupabase = true;
+      } catch (err) {
+        console.warn('[EcosystemMap API] Supabase patch fallback:', err);
+      }
+    }
+
+    const idx = inMemoryEcosystemLocations.findIndex((l) => l.id === id);
+    if (idx >= 0) {
+      inMemoryEcosystemLocations[idx] = { ...inMemoryEcosystemLocations[idx], ...updates };
+    }
+
+    return NextResponse.json({
+      success: true,
+      id,
+      updates,
+      isSupabaseActive: usedSupabase,
+    });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Gagal memperbarui lokasi.';
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const { searchParams } = new URL(req.url);
+    const id = (searchParams.get('id') || '').trim();
+    if (!id) {
+      return NextResponse.json({ error: 'ID lokasi wajib diisi.' }, { status: 400 });
+    }
+
+    let usedSupabase = false;
+    if (isSupabaseConfigured && supabaseAdmin) {
+      try {
+        const { error } = await supabaseAdmin.from('map_locations').delete().eq('id', id);
+        if (!error) usedSupabase = true;
+      } catch (err) {
+        console.warn('[EcosystemMap API] Supabase delete fallback:', err);
+      }
+    }
+
+    const idx = inMemoryEcosystemLocations.findIndex((l) => l.id === id);
+    if (idx >= 0) {
+      inMemoryEcosystemLocations.splice(idx, 1);
+    }
+
+    return NextResponse.json({
+      success: true,
+      deletedId: id,
+      isSupabaseActive: usedSupabase,
+    });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Gagal menghapus lokasi.';
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

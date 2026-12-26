@@ -11,6 +11,7 @@ import {
   PaymentGatewaySettings,
   BankAccountConfig,
 } from '@/lib/types';
+import AdminMapLocationsPanel from '@/components/admin/AdminMapLocationsPanel';
 import {
   DEFAULT_PAYMENT_SETTINGS,
   loadPaymentSettingsFromStorage,
@@ -67,7 +68,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 
-type AdminTab = 'overview' | 'verification' | 'users' | 'feeds' | 'reports' | 'payments';
+type AdminTab = 'overview' | 'verification' | 'users' | 'feeds' | 'locations' | 'reports' | 'payments';
 
 export default function AdminDashboardPage() {
   const [transactions, setTransactions] = useState<SubscriptionTransaction[]>([]);
@@ -556,6 +557,13 @@ export default function AdminDashboardPage() {
               ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold'
               : 'bg-emerald-950 text-emerald-400 border border-emerald-500/20',
         },
+        {
+          id: 'locations',
+          label: 'Lokasi Peta (GMaps)',
+          icon: MapPin,
+          badge: 'Baru',
+          badgeColor: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold',
+        },
       ],
     },
     {
@@ -815,6 +823,8 @@ export default function AdminDashboardPage() {
                     ? 'Kelola Pengguna'
                     : activeTab === 'feeds'
                     ? 'Titik Pakan Alternatif'
+                    : activeTab === 'locations'
+                    ? 'Lokasi Peta (Google Maps)'
                     : activeTab === 'reports'
                     ? 'Laporan Keuangan & Audit'
                     : 'Rekening & Gateway'}
@@ -825,6 +835,7 @@ export default function AdminDashboardPage() {
                 {activeTab === 'verification' && 'Antrean Verifikasi Pembayaran Langganan'}
                 {activeTab === 'users' && 'Direktori Pengguna (Peternak & Pemilik Pakan)'}
                 {activeTab === 'feeds' && 'Pusat Validasi Titik Pakan Spasial Seluruh Indonesia'}
+                {activeTab === 'locations' && 'Tambah & Kelola Lokasi Peternak, Penjual Pakan & Agen (Google Maps)'}
                 {activeTab === 'reports' && 'Laporan Finansial & Dokumen Audit Proposal'}
                 {activeTab === 'payments' && 'Pengaturan Rekening Penampung & Payment Gateway'}
               </h1>
@@ -2148,6 +2159,11 @@ export default function AdminDashboardPage() {
               )}
             </div>
           )}
+
+          {/* =============================================================== */}
+          {/* TAB: LOCATIONS (TAMBAH LOKASI VIA COPY-PASTE GOOGLE MAPS)        */}
+          {/* =============================================================== */}
+          {activeTab === 'locations' && <AdminMapLocationsPanel />}
 
           {/* =============================================================== */}
           {/* TAB: REPORTS (LAPORAN KEUANGAN & AUDIT)                          */}
