@@ -89,12 +89,27 @@ async function fetchWithTimeout(url: string, init: RequestInit = {}, timeoutMs =
   }
 }
 
+interface BdcAdminItem {
+  name?: string;
+  description?: string;
+  adminLevel?: number;
+  order?: number;
+}
+
+function stripPrefix(raw: string, prefixes: RegExp[]): string {
+  let out = raw.trim();
+  for (const re of prefixes) {
+    out = out.replace(re, '').trim();
+  }
+  return out;
+}
+
 async function reverseGeocode(lat: number, lng: number): Promise<{
   address: string;
   district: string;
   city: string;
 }> {
-  // Try Nominatim first
+  // Try Nominatim first (detail jalan, desa, kecamatan, kab/kota, provinsi)
   try {
     const res = await fetchWithTimeout(
       `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`,
@@ -104,34 +119,41 @@ async function reverseGeocode(lat: number, lng: number): Promise<{
           'Accept-Language': 'id,en',
         },
       },
-      4000
+      4500
     );
     if (res.ok) {
       const json = (await res.json()) as {
         display_name?: string;
         address?: {
           road?: string;
+          hamlet?: string;
+          neighbourhood?: string;
           village?: string;
           suburb?: string;
-          neighbourhood?: string;
           city_district?: string;
+          municipality?: string;
           district?: string;
           city?: string;
           town?: string;
           county?: string;
           state?: string;
+          postcode?: string;
         };
       };
       const a = json.address || {};
-      const district = a.city_district || a.district || a.suburb || a.village || '';
-      const city = a.city || a.town || a.county || '';
-      const parts = [a.road, a.village || a.suburb, district, city, a.state].filter(
-        (v): v is string => Boolean(v)
+      const village = a.village || a.suburb || a.hamlet || '';
+      const district = stripPrefix(
+        a.city_district || a.district || a.municipality || '',
+        [/^kecamatan\s+/i, /^kec\.?\s+/i]
+      );
+      const city = a.city || a.county || a.town || '';
+      const parts = [a.road, village, district ? `Kec. ${district}` : '', city, a.state, a.postcode].filter(
+        (v): v is string => Boolean(v && v.trim())
       );
       const unique = parts.filter((val, idx) => parts.indexOf(val) === idx);
       return {
         address: unique.join(', ') || json.display_name || '',
-        district,
+        district: district || village,
         city,
       };
     }
@@ -139,27 +161,64 @@ async function reverseGeocode(lat: number, lng: number): Promise<{
     // fallback below
   }
 
-  // Fallback BigDataCloud (ramah IP Vercel)
+  // Fallback BigDataCloud (ramah IP Vercel) — baca localityInfo.administrative untuk membedakan Kecamatan & Kabupaten/Kota Indonesia
   try {
     const res = await fetchWithTimeout(
       `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=id`,
       {},
-      3500
+      4000
     );
     if (res.ok) {
       const bdc = (await res.json()) as {
         locality?: string;
         city?: string;
         principalSubdivision?: string;
+        postcode?: string;
+        localityInfo?: {
+          administrative?: BdcAdminItem[];
+        };
       };
-      const parts = [bdc.locality, bdc.city, bdc.principalSubdivision].filter(
-        (v): v is string => Boolean(v)
+
+      const admins = Array.isArray(bdc.localityInfo?.administrative)
+        ? bdc.localityInfo.administrative
+        : [];
+
+      const findAdmin = (levels: number[], keyword: RegExp): string => {
+        const byKeyword = admins.find(
+          (item) =>
+            keyword.test(item.name || '') || keyword.test(item.description || '')
+        );
+        if (byKeyword?.name) return byKeyword.name.trim();
+        const byLevel = admins.find(
+          (item) => typeof item.adminLevel === 'number' && levels.includes(item.adminLevel)
+        );
+        return byLevel?.name?.trim() || '';
+      };
+
+      const village = findAdmin([8, 9, 10], /desa|kelurahan|village/i);
+      const rawDistrict = findAdmin([7], /kecamatan|subdistrict|district/i);
+      const rawCity = findAdmin([6], /kabupaten|kota\b|regency/i);
+      const province = findAdmin([5, 4], /provinsi|province/i) || bdc.principalSubdivision || '';
+
+      const district = stripPrefix(
+        rawDistrict || (bdc.locality && bdc.locality !== rawCity ? bdc.locality : '') || (bdc.city && bdc.city !== rawCity ? bdc.city : ''),
+        [/^kecamatan\s+/i, /^kec\.?\s+/i]
       );
+      const city = rawCity || bdc.city || '';
+
+      const parts = [
+        village && village.toLowerCase() !== district.toLowerCase() ? village : '',
+        district ? `Kec. ${district}` : '',
+        city,
+        province,
+        bdc.postcode || '',
+      ].filter((v): v is string => Boolean(v && v.trim()));
       const unique = parts.filter((val, idx) => parts.indexOf(val) === idx);
+
       return {
-        address: unique.join(', '),
-        district: bdc.locality || '',
-        city: bdc.city || '',
+        address: unique.join(', ') || [bdc.locality, bdc.city, province].filter(Boolean).join(', '),
+        district,
+        city,
       };
     }
   } catch {

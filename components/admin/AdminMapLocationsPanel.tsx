@@ -124,9 +124,9 @@ export default function AdminMapLocationsPanel() {
       setLatitude(String(d.lat));
       setLongitude(String(d.lng));
       if (d.name) setName(d.name);
-      if (d.address_summary) setAddressSummary(d.address_summary);
-      if (d.district) setDistrict(d.district);
-      if (d.city) setCity(d.city);
+      setAddressSummary(d.address_summary || '');
+      setDistrict(d.district || '');
+      setCity(d.city || '');
 
       setFeedback({
         type: 'success',
