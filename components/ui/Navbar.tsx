@@ -132,7 +132,7 @@ export default function Navbar({
         {/* Brand & Title */}
         <div className="flex items-center gap-2.5">
           <Link href="/" className="flex items-center gap-2 group">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white p-1 flex items-center justify-center shadow-lg shadow-emerald-500/20 border border-emerald-400/40 group-hover:scale-105 transition-transform shrink-0 overflow-hidden">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white p-0.5 flex items-center justify-center shadow-lg shadow-emerald-500/20 border border-emerald-400/40 group-hover:scale-105 transition-transform shrink-0 overflow-hidden">
               <img
                 src="/logo-mark.png"
                 alt="Logo be-ternak"

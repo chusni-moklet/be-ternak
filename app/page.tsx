@@ -48,7 +48,7 @@ export default function LandingPage() {
       {/* ================================================================= */}
       <header className="h-16 border-b border-emerald-950/70 bg-[#070d0b]/95 backdrop-blur-md px-4 sm:px-8 flex items-center justify-between fixed top-0 inset-x-0 z-50 shadow-lg shadow-black/30">
         <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white p-1 flex items-center justify-center shadow-lg shadow-emerald-500/20 border border-emerald-400/40 group-hover:scale-105 transition-transform overflow-hidden shrink-0">
+          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white p-0.5 flex items-center justify-center shadow-lg shadow-emerald-500/20 border border-emerald-400/40 group-hover:scale-105 transition-transform overflow-hidden shrink-0">
             <img
               src="/logo-mark.png"
               alt="Logo be-ternak"

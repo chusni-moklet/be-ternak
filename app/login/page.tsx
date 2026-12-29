@@ -364,7 +364,7 @@ function LoginRegisterContent() {
         >
           {/* Header Brand */}
           <div className="text-center space-y-1">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-white p-1.5 shadow-lg shadow-emerald-500/20 border border-emerald-400/40 overflow-hidden">
+            <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-white p-0.5 shadow-lg shadow-emerald-500/20 border border-emerald-400/40 overflow-hidden">
               <img
                 src="/logo-mark.png"
                 alt="Logo be-ternak"
