@@ -127,10 +127,12 @@ export default function AdminMapLocationsPanel() {
       setAddressSummary(d.address_summary || '');
       setDistrict(d.district || '');
       setCity(d.city || '');
+      setWhatsapp(d.phone || '');
+      setNotes('');
 
       setFeedback({
         type: 'success',
-        message: `Berhasil membaca koordinat (${d.lat}, ${d.lng})${d.name ? ` — ${d.name}` : ''}. Silakan cek data lalu klik Simpan.`,
+        message: `Berhasil membaca koordinat (${d.lat}, ${d.lng})${d.name ? ` — ${d.name}` : ''}. Nomor WhatsApp/Telepon dikosongkan agar tidak tertukar dengan lokasi sebelumnya — silakan isi manual dari Google Maps.`,
       });
     } catch {
       setFeedback({
