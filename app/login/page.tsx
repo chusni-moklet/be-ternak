@@ -32,7 +32,6 @@ import {
   CheckCircle2,
   AlertCircle,
   ArrowRight,
-  Leaf,
   Clock,
   Crosshair,
   Loader2,
@@ -365,8 +364,12 @@ function LoginRegisterContent() {
         >
           {/* Header Brand */}
           <div className="text-center space-y-1">
-            <div className="inline-flex items-center justify-center w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 shadow-lg shadow-emerald-500/20 border border-emerald-400/40 text-white">
-              <Leaf className="w-5 h-5" />
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-white p-1.5 shadow-lg shadow-emerald-500/20 border border-emerald-400/40 overflow-hidden">
+              <img
+                src="/logo-mark.png"
+                alt="Logo be-ternak"
+                className="w-full h-full object-contain"
+              />
             </div>
             <h1 className="text-lg sm:text-xl font-extrabold text-white tracking-tight">
               be-<span className="text-emerald-400">ternak</span> Authentication

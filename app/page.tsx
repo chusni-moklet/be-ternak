@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
-  Leaf,
   Map,
   Sparkles,
   Calculator,
@@ -49,8 +48,12 @@ export default function LandingPage() {
       {/* ================================================================= */}
       <header className="h-16 border-b border-emerald-950/70 bg-[#070d0b]/95 backdrop-blur-md px-4 sm:px-8 flex items-center justify-between fixed top-0 inset-x-0 z-50 shadow-lg shadow-black/30">
         <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-500/20 border border-emerald-400/40 group-hover:scale-105 transition-transform">
-            <Leaf className="w-5 h-5 text-white" />
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white p-1 flex items-center justify-center shadow-lg shadow-emerald-500/20 border border-emerald-400/40 group-hover:scale-105 transition-transform overflow-hidden shrink-0">
+            <img
+              src="/logo-mark.png"
+              alt="Logo be-ternak"
+              className="w-full h-full object-contain"
+            />
           </div>
           <div>
             <div className="flex items-center gap-1.5">
@@ -496,7 +499,13 @@ export default function LandingPage() {
       <footer className="border-t border-emerald-950/70 py-8 px-4 sm:px-8 bg-[#050a08]">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <div className="flex items-center gap-2">
-            <Leaf className="w-4 h-4 text-emerald-500" />
+            <div className="w-6 h-6 rounded-md bg-white p-0.5 flex items-center justify-center overflow-hidden shrink-0">
+              <img
+                src="/logo-mark.png"
+                alt="Logo be-ternak"
+                className="w-full h-full object-contain"
+              />
+            </div>
             <span className="font-bold text-slate-300">be-ternak</span>
             <span>&mdash; Platform Rantai Pasok &amp; Pakan Unggas Presisi Indonesia</span>
           </div>
