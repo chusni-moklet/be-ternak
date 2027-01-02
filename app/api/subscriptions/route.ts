@@ -6,6 +6,14 @@ import {
   INITIAL_USERS,
 } from '@/lib/subscription-store';
 import { supabaseAdmin, isSupabaseConfigured } from '@/lib/supabase';
+import { isSameOriginRequest, getClientIp, logSecurityEvent } from '@/lib/security';
+
+const AUTHORITATIVE_PLAN_PRICES: Record<string, number> = {
+  peternak_starter: 49000,
+  peternak_pro: 99000,
+  pemasok_umkm: 79000,
+  pemasok_pro: 149000,
+};
 
 export async function GET(request: NextRequest) {
   try {
@@ -75,15 +83,30 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { userId, planId, amount, paymentMethod, paymentRef } = body;
+    if (!isSameOriginRequest(request)) {
+      logSecurityEvent('csrf.blocked', { path: '/api/subscriptions', ip: getClientIp(request) });
+      return NextResponse.json({ success: false, error: 'Origin tidak diizinkan.' }, { status: 403 });
+    }
 
-    if (!userId || !planId || !amount || !paymentMethod) {
+    const body = await request.json();
+    const { userId, planId, paymentMethod, paymentRef } = body;
+
+    if (!userId || !planId || !paymentMethod) {
       return NextResponse.json(
         { success: false, error: 'Semua field pembayaran wajib diisi.' },
         { status: 400 }
       );
     }
+
+    // Validasi harga 100% di server (abaikan angka mentah dari client)
+    const authoritativeAmount = AUTHORITATIVE_PLAN_PRICES[String(planId)];
+    if (!authoritativeAmount) {
+      return NextResponse.json(
+        { success: false, error: 'Paket langganan tidak valid.' },
+        { status: 400 }
+      );
+    }
+    const amount = authoritativeAmount;
 
     // Jika Supabase aktif, simpan transaksi ke Supabase
     if (isSupabaseConfigured && supabaseAdmin) {
@@ -149,6 +172,11 @@ export async function POST(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   try {
+    if (!isSameOriginRequest(request)) {
+      logSecurityEvent('csrf.blocked', { path: '/api/subscriptions', ip: getClientIp(request) });
+      return NextResponse.json({ success: false, error: 'Origin tidak diizinkan.' }, { status: 403 });
+    }
+
     const body = await request.json();
     const { transactionId, approved, adminName = 'Budi Santoso, S.Pt (Admin)' } = body;
 

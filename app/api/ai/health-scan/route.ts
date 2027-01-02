@@ -1,4 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
+import {
+  checkRateLimit,
+  getClientIp,
+  isSameOriginRequest,
+  logSecurityEvent,
+  validateImageBase64,
+} from '@/lib/security';
 
 export interface HealthScanResult {
   status_kondisi: string;
@@ -120,14 +127,34 @@ function generateFallbackClinicalDiagnosis(
 
 export async function POST(req: NextRequest) {
   try {
+    if (!isSameOriginRequest(req)) {
+      logSecurityEvent('csrf.blocked', { path: '/api/ai/health-scan', ip: getClientIp(req) });
+      return NextResponse.json({ error: 'Origin tidak diizinkan.' }, { status: 403 });
+    }
+
+    const ip = getClientIp(req);
+    const rl = checkRateLimit(`health-scan:${ip}`, 10, 60_000);
+    if (!rl.allowed) {
+      logSecurityEvent('ratelimit.hit', { path: '/api/ai/health-scan', ip });
+      return NextResponse.json(
+        { error: 'Terlalu banyak permintaan analisis. Silakan coba lagi sebentar.' },
+        { status: 429, headers: { 'Retry-After': String(rl.retryAfterSec) } }
+      );
+    }
+
     const body = await req.json();
     const { imageBase64, mimeType = 'image/jpeg', coopName = 'Kandang Aktif', strain = 'ISA Brown' } = body;
 
-    if (!imageBase64) {
+    if (!imageBase64 || typeof imageBase64 !== 'string') {
       return NextResponse.json(
         { error: 'Gambar tidak ditemukan (imageBase64 wajib dikirimkan).' },
         { status: 400 }
       );
+    }
+
+    const imgCheck = validateImageBase64(imageBase64, mimeType, 5 * 1024 * 1024);
+    if (!imgCheck.ok) {
+      return NextResponse.json({ error: imgCheck.error }, { status: imgCheck.status });
     }
 
     const contextNote = `(Unit: ${coopName}, Strain: ${strain})`;

@@ -1,4 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
+import {
+  checkRateLimit,
+  getClientIp,
+  isSameOriginRequest,
+  logSecurityEvent,
+} from '@/lib/security';
 
 const GEO_USER_AGENT = 'be-ternak/1.0 (https://be-ternak.vercel.app; contact@be-ternak.id)';
 const ALLOWED_GMAPS_HOSTS = new Set([
@@ -262,6 +268,21 @@ async function reverseGeocode(lat: number, lng: number): Promise<{
 
 export async function POST(req: NextRequest) {
   try {
+    if (!isSameOriginRequest(req)) {
+      logSecurityEvent('csrf.blocked', { path: '/api/resolve-gmaps', ip: getClientIp(req) });
+      return NextResponse.json({ success: false, error: 'Origin tidak diizinkan.' }, { status: 403 });
+    }
+
+    const ip = getClientIp(req);
+    const rl = checkRateLimit(`resolve-gmaps:${ip}`, 30, 60_000);
+    if (!rl.allowed) {
+      logSecurityEvent('ratelimit.hit', { path: '/api/resolve-gmaps', ip });
+      return NextResponse.json(
+        { success: false, error: 'Terlalu banyak permintaan. Coba lagi sebentar.' },
+        { status: 429, headers: { 'Retry-After': String(rl.retryAfterSec) } }
+      );
+    }
+
     const body = (await req.json()) as { input?: string };
     const rawInput = (body.input || '').trim();
 

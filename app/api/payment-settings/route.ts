@@ -5,6 +5,12 @@ import os from 'os';
 import { PaymentGatewaySettings } from '@/lib/types';
 import { DEFAULT_PAYMENT_SETTINGS } from '@/lib/payment-settings';
 import { supabaseAdmin, isSupabaseConfigured } from '@/lib/supabase';
+import {
+  getClientIp,
+  isSameOriginRequest,
+  logSecurityEvent,
+  validateImageBase64,
+} from '@/lib/security';
 
 const isServerless = Boolean(
   process.env.VERCEL ||
@@ -102,11 +108,32 @@ export async function GET() {
 
 export async function PUT(req: NextRequest) {
   try {
+    if (!isSameOriginRequest(req)) {
+      logSecurityEvent('csrf.blocked', { path: '/api/payment-settings', ip: getClientIp(req) });
+      return NextResponse.json(
+        { success: false, error: 'Origin tidak diizinkan.' },
+        { status: 403 }
+      );
+    }
+
     const body = (await req.json()) as Partial<PaymentGatewaySettings>;
 
     if (!Array.isArray(body.bankAccounts) || !body.qris) {
       return NextResponse.json(
         { success: false, error: 'Format pengaturan rekening dan QRIS tidak valid.' },
+        { status: 400 }
+      );
+    }
+
+    const qrisImg = body.qris.qrisImageUrl || '';
+    if (qrisImg.startsWith('data:')) {
+      const check = validateImageBase64(qrisImg, undefined, 2 * 1024 * 1024);
+      if (!check.ok) {
+        return NextResponse.json({ success: false, error: check.error }, { status: check.status });
+      }
+    } else if (qrisImg && !/^https?:\/\//i.test(qrisImg)) {
+      return NextResponse.json(
+        { success: false, error: 'URL gambar QRIS harus diawali http:// atau https://.' },
         { status: 400 }
       );
     }

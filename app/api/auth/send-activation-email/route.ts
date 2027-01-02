@@ -1,9 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
 import { upsertUserOnServer } from '@/lib/server-user-store';
+import {
+  checkRateLimit,
+  getClientIp,
+  isSameOriginRequest,
+  logSecurityEvent,
+} from '@/lib/security';
 
 export async function POST(req: NextRequest) {
   try {
+    if (!isSameOriginRequest(req)) {
+      logSecurityEvent('csrf.blocked', { path: '/api/auth/send-activation-email', ip: getClientIp(req) });
+      return NextResponse.json({ success: false, error: 'Origin tidak diizinkan.' }, { status: 403 });
+    }
+
+    const ip = getClientIp(req);
+    const rl = checkRateLimit(`send-email:${ip}`, 5, 60_000);
+    if (!rl.allowed) {
+      logSecurityEvent('ratelimit.hit', { path: '/api/auth/send-activation-email', ip });
+      return NextResponse.json(
+        { success: false, error: 'Terlalu banyak permintaan kirim email. Coba lagi 1 menit.' },
+        { status: 429, headers: { 'Retry-After': String(rl.retryAfterSec) } }
+      );
+    }
+
     const body = await req.json();
     const { to, name, businessName, activationUrl, user } = body;
 
