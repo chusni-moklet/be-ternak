@@ -6,6 +6,7 @@ import {
   INITIAL_USERS,
 } from '@/lib/subscription-store';
 import { supabaseAdmin, isSupabaseConfigured } from '@/lib/supabase';
+import { requireSession } from '@/lib/server-auth';
 import { isSameOriginRequest, getClientIp, logSecurityEvent } from '@/lib/security';
 
 const AUTHORITATIVE_PLAN_PRICES: Record<string, number> = {
@@ -175,6 +176,12 @@ export async function PATCH(request: NextRequest) {
     if (!isSameOriginRequest(request)) {
       logSecurityEvent('csrf.blocked', { path: '/api/subscriptions', ip: getClientIp(request) });
       return NextResponse.json({ success: false, error: 'Origin tidak diizinkan.' }, { status: 403 });
+    }
+
+    const auth = requireSession(request, ['admin']);
+    if ('error' in auth) {
+      logSecurityEvent('auth.forbidden', { path: '/api/subscriptions', ip: getClientIp(request) });
+      return auth.error;
     }
 
     const body = await request.json();

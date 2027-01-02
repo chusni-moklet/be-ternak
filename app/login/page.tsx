@@ -215,29 +215,49 @@ function LoginRegisterContent() {
     setIsLoading(true);
 
     try {
-      let user: UserProfile;
-      try {
-        user = loginUser(loginEmail, loginPassword);
-      } catch (localErr) {
-        // Fallback: sync dari cloud database Supabase jika akun baru didaftarkan di perangkat lain
-        const res = await fetch('/api/users');
-        const data = await res.json();
-        if (data.success && Array.isArray(data.data)) {
+      let user: UserProfile | null = null;
+
+      // 1. Utamakan autentikasi server-side (menerbitkan cookie HttpOnly Secure SameSite=Lax)
+      const authRes = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: loginEmail, password: loginPassword }),
+      });
+
+      if (authRes.ok) {
+        const authJson = await authRes.json();
+        if (authJson?.success && authJson.user) {
+          user = authJson.user as UserProfile;
           const localUsers = loadUsersFromStorage();
-          const emailMap = new Map<string, UserProfile>();
-          localUsers.forEach((u) => emailMap.set(u.email.toLowerCase(), u));
-          data.data.forEach((u: UserProfile) => {
-            const cleanEmail = (u.email || '').toLowerCase().trim();
-            if (cleanEmail) {
-              const existing = emailMap.get(cleanEmail);
-              emailMap.set(cleanEmail, { ...existing, ...u });
-            }
-          });
-          saveUsersToStorage(Array.from(emailMap.values()));
-          user = loginUser(loginEmail, loginPassword);
-        } else {
-          throw localErr;
+          const idx = localUsers.findIndex(
+            (u) => u.id === user!.id || u.email.toLowerCase() === user!.email.toLowerCase()
+          );
+          if (idx >= 0) localUsers[idx] = { ...localUsers[idx], ...user };
+          else localUsers.unshift(user);
+          saveUsersToStorage(localUsers);
+          localStorage.setItem('be_ternak_active_user_id_v2', user.id);
         }
+      } else if (authRes.status === 401 || authRes.status === 429) {
+        const errJson = await authRes.json().catch(() => ({}));
+        // Untuk akun non-admin yang hanya tersimpan lokal di browser ini, cek fallback lokal
+        const cleanEmail = loginEmail.toLowerCase().trim();
+        if (
+          authRes.status === 401 &&
+          cleanEmail !== 'chusniarin12@gmail.com' &&
+          cleanEmail !== 'admin@petapakan.id'
+        ) {
+          try {
+            user = loginUser(loginEmail, loginPassword);
+          } catch {
+            throw new Error(errJson?.error || 'Email atau password tidak sesuai.');
+          }
+        } else {
+          throw new Error(errJson?.error || 'Email atau password tidak sesuai.');
+        }
+      }
+
+      if (!user) {
+        user = loginUser(loginEmail, loginPassword);
       }
 
       setSuccessMessage(`Selamat datang kembali, ${user.name}! Mengalihkan ke dashboard...`);

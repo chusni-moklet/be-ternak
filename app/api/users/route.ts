@@ -5,6 +5,8 @@ import {
 } from '@/lib/subscription-store';
 import { supabaseAdmin, isSupabaseConfigured } from '@/lib/supabase';
 import { loadUsersFromServer, upsertUserOnServer, upsertUserOnServerWithStatus } from '@/lib/server-user-store';
+import { requireSession, sanitizeUser } from '@/lib/server-auth';
+import { isSameOriginRequest, getClientIp, logSecurityEvent } from '@/lib/security';
 import { UserProfile } from '@/lib/types';
 
 export async function GET(request: NextRequest) {
@@ -74,7 +76,7 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    let users = Array.from(emailMap.values());
+    let users = Array.from(emailMap.values()).map((u) => sanitizeUser(u));
     if (role) {
       users = users.filter((u) => u.role === role);
     }
@@ -135,6 +137,17 @@ export async function POST(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   try {
+    if (!isSameOriginRequest(request)) {
+      logSecurityEvent('csrf.blocked', { path: '/api/users', ip: getClientIp(request) });
+      return NextResponse.json({ success: false, error: 'Origin tidak diizinkan.' }, { status: 403 });
+    }
+
+    const auth = requireSession(request, ['admin']);
+    if ('error' in auth) {
+      logSecurityEvent('auth.forbidden', { path: '/api/users', ip: getClientIp(request) });
+      return auth.error;
+    }
+
     const body = await request.json();
     const { userId, action, adminName = 'Administrator be-ternak' } = body;
 

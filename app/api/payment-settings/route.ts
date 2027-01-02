@@ -5,6 +5,7 @@ import os from 'os';
 import { PaymentGatewaySettings } from '@/lib/types';
 import { DEFAULT_PAYMENT_SETTINGS } from '@/lib/payment-settings';
 import { supabaseAdmin, isSupabaseConfigured } from '@/lib/supabase';
+import { requireSession } from '@/lib/server-auth';
 import {
   getClientIp,
   isSameOriginRequest,
@@ -114,6 +115,12 @@ export async function PUT(req: NextRequest) {
         { success: false, error: 'Origin tidak diizinkan.' },
         { status: 403 }
       );
+    }
+
+    const auth = requireSession(req, ['admin']);
+    if ('error' in auth) {
+      logSecurityEvent('auth.forbidden', { path: '/api/payment-settings', ip: getClientIp(req) });
+      return auth.error;
     }
 
     const body = (await req.json()) as Partial<PaymentGatewaySettings>;

@@ -19,7 +19,6 @@ export const INITIAL_USERS: UserProfile[] = [
     id: 'usr-admin-01',
     name: 'Administrator be-ternak',
     email: 'chusniarin12@gmail.com',
-    password: 'skylandO2',
     phone: '081234567890',
     role: 'admin',
     business_name: 'be-ternak Central Administration',
@@ -260,11 +259,11 @@ export function loadUsersFromStorage(): UserProfile[] {
       localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(merged));
       return merged;
     } else {
-      // Pastikan nama, email & password admin selalu terupdate sesuai instruksi
+      // Pastikan metadata admin selalu konsisten tanpa menyimpan password di client bundle
       users[adminIndex].name = 'Administrator be-ternak';
       users[adminIndex].business_name = 'be-ternak Central Administration';
       users[adminIndex].email = 'chusniarin12@gmail.com';
-      users[adminIndex].password = 'skylandO2';
+      delete users[adminIndex].password;
       users[adminIndex].is_verified = true;
       users[adminIndex].role = 'admin';
       localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(users));
@@ -345,21 +344,9 @@ export function loginUser(email: string, password: string): UserProfile {
   const cleanEmail = email.toLowerCase().trim();
   const users = loadUsersFromStorage();
 
-  // Khusus Kredensial Admin Utama
-  if (
-    (cleanEmail === 'chusniarin12@gmail.com' || cleanEmail === 'admin@petapakan.id') &&
-    password === 'skylandO2'
-  ) {
-    let admin = users.find(
-      (u) => u.email.toLowerCase() === 'chusniarin12@gmail.com' || u.role === 'admin'
-    );
-    if (!admin) {
-      admin = INITIAL_USERS[0];
-      users.unshift(admin);
-      saveUsersToStorage(users);
-    }
-    setActiveUserId(admin.id);
-    return admin;
+  // Akun admin wajib diverifikasi di server melalui POST /api/auth/login
+  if (cleanEmail === 'chusniarin12@gmail.com' || cleanEmail === 'admin@petapakan.id') {
+    throw new Error('Login administrator wajib melalui verifikasi server.');
   }
 
   const user = users.find((u) => u.email.toLowerCase() === cleanEmail);
@@ -367,12 +354,9 @@ export function loginUser(email: string, password: string): UserProfile {
     throw new Error('Email tidak ditemukan. Pastikan email Anda sudah terdaftar.');
   }
 
-  // Cek kecocokan password
-  const defaultPassword = user.role === 'peternak' ? 'peternak123' : 'pemasok123';
-  if (user.password && user.password !== password) {
+  // Cek kecocokan password (tanpa fallback password default yang mudah ditebak)
+  if (!user.password || user.password !== password) {
     throw new Error('Password salah. Silakan periksa kembali kata sandi Anda.');
-  } else if (!user.password && password !== defaultPassword && password !== '123456') {
-    throw new Error('Password salah. Silakan coba kembali.');
   }
 
   setActiveUserId(user.id);
@@ -383,6 +367,7 @@ export function logoutUser(): void {
   if (typeof window === 'undefined') return;
   try {
     localStorage.removeItem(STORAGE_KEY_ACTIVE_USER);
+    fetch('/api/auth/logout', { method: 'POST', keepalive: true }).catch(() => {});
   } catch (e) {
     console.error('Failed to logout:', e);
   }

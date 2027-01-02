@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin, isSupabaseConfigured } from '@/lib/supabase';
+import { requireSession } from '@/lib/server-auth';
+import { isSameOriginRequest, getClientIp, logSecurityEvent } from '@/lib/security';
 import { INITIAL_ECOSYSTEM_LOCATIONS, filterEcosystemLocations } from '@/lib/ecosystem-mock-data';
 import { MapLocation, MapLocationType, LocalFeedZoneType } from '@/lib/types';
 import { calculateHaversineDistance } from '@/lib/mock-data';
@@ -239,6 +241,17 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
+    if (!isSameOriginRequest(req)) {
+      logSecurityEvent('csrf.blocked', { path: '/api/map-locations', ip: getClientIp(req) });
+      return NextResponse.json({ error: 'Origin tidak diizinkan.' }, { status: 403 });
+    }
+
+    const auth = requireSession(req, ['admin']);
+    if ('error' in auth) {
+      logSecurityEvent('auth.forbidden', { path: '/api/map-locations', ip: getClientIp(req) });
+      return auth.error;
+    }
+
     const body = (await req.json()) as {
       id?: string;
       is_verified?: boolean;
@@ -286,6 +299,17 @@ export async function PATCH(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
+    if (!isSameOriginRequest(req)) {
+      logSecurityEvent('csrf.blocked', { path: '/api/map-locations', ip: getClientIp(req) });
+      return NextResponse.json({ error: 'Origin tidak diizinkan.' }, { status: 403 });
+    }
+
+    const auth = requireSession(req, ['admin']);
+    if ('error' in auth) {
+      logSecurityEvent('auth.forbidden', { path: '/api/map-locations', ip: getClientIp(req) });
+      return auth.error;
+    }
+
     const { searchParams } = new URL(req.url);
     const id = (searchParams.get('id') || '').trim();
     if (!id) {
